@@ -2,7 +2,17 @@ import React, {useEffect, useState} from 'react';
 import styled, {css, keyframes} from 'styled-components';
 import {cultured, greyDarker, greyLight, greyMedium, majorelle, majorelleLight} from "../Mixins";
 
-export function Checkbox({onChange, register, initialValue, style, name, disabled, type = "checkbox", ...rest}) {
+export function Checkbox({
+    onChange,
+    register,
+    initialValue,
+    style,
+    name,
+    disabled,
+    disableOnChange = false,
+    type = "checkbox",
+    ...rest
+}) {
 
     const registration = register && name ? register(name, {disabled: !!disabled}) : null
     const rhfOnChange = registration?.onChange
@@ -15,7 +25,15 @@ export function Checkbox({onChange, register, initialValue, style, name, disable
         setChecked(initialValue)
     }, [initialValue])
 
+    const disabledStyle = disableOnChange ? {pointerEvents: "none"} : {}
+    const checkboxStyle = {...style, ...disabledStyle}
+
     const onInputChange = (e) => {
+        if (disableOnChange) {
+            e.preventDefault()
+            return
+        }
+
         const {checked: nextChecked} = e.target
         setChecked(nextChecked)
         rhfOnChange?.(e)
@@ -32,11 +50,11 @@ export function Checkbox({onChange, register, initialValue, style, name, disable
                    type={type}
                    name={name}
                    disabled={disabled}
-                   style={style}
+                   style={checkboxStyle}
                    checked={checked}
                    onBlur={rhfOnBlur}
                    onChange={onInputChange}/>
-            <CheckMark htmlFor={name} disabled={disabled} style={style} checked={checked}>
+            <CheckMark htmlFor={name} disabled={disabled} style={checkboxStyle} checked={checked}>
                 <CheckIcon
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 24 24"

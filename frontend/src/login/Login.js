@@ -263,9 +263,11 @@ function Login(props) {
             } else if (error.status === 401) {
                 // Check if we have an error message from the response body
                 const errorMessage = error.response?.data?.error || error.response?.data?.message;
+                // The backend sends a key of login.error for a refusal the user can act on, other errors as text
+                const isErrorKey = /^[a-z_]+$/.test(errorMessage ?? '');
                 Toaster.showToaster({
                     type: "error",
-                    message: errorMessage || t('login.error.unauthorized')
+                    message: isErrorKey ? t(`login.error.${errorMessage}`, {defaultValue: errorMessage}) : (errorMessage || t('login.error.unauthorized'))
                 });
             } else {
                 // For errors with technical details (like error_description with authorization codes),

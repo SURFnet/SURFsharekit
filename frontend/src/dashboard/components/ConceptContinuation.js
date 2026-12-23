@@ -3,7 +3,6 @@ import styled from "styled-components";
 import {IconTitleHeader} from "../../components/icontitleheader/IconTitleHeader";
 import {faFileInvoice} from "@fortawesome/free-solid-svg-icons";
 import {useTranslation} from "react-i18next";
-import {SURFShape} from "../../Mixins";
 
 function ConceptContinuation(props) {
 

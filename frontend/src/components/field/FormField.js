@@ -5,8 +5,10 @@ import {useTranslation} from "react-i18next";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {
     faAlignLeft,
+    faCaretDown,
     faCaretLeft,
     faCaretRight,
+    faCaretUp,
     faChevronDown,
     faChevronUp,
     faLink,
@@ -73,6 +75,7 @@ import Youtube from "../../resources/icons/rightofusedropdown/youtube.svg";
 import DatePicker from "./datepicker/DatePicker";
 import {OrcidBanner} from "../../styled-components/orcidbanner/OrcidBanner";
 import {RichTextEditor} from "./richtexteditor/RichTextEditor";
+import FlexibleDatePicker from "../flexibledatepicker/FlexibleDatePicker";
 
 function buildDependencyGroupsFromSections(sections) {
     const groups = {};
@@ -237,7 +240,6 @@ export function Form(props) {
 
         return step.templateSections.every(section => isSectionHidden(section));
     }
-
 
     return (
         <form id={`surf-form${props.formId ? "-" + props.formId : ""}`} onSubmit={props.onSubmit}>
@@ -708,7 +710,7 @@ export function FormField(props) {
                                 getValues={props.getValues}
                             />
                             <FlexContainer>
-                                { props.tooltip && <Tooltip text={props.tooltip}/> }
+                                { props.tooltip && !props.readonly && <Tooltip text={props.tooltip}/> }
                                 { props.isReplicatable && props.index === 0 && props.repoItemCount > 1 ?
                                     <i className="fas fa-sm fa-copy copy-icon pointer"
                                        onClick={() => window.dispatchEvent(new CopyMetaFieldValueEvent(props.name, props.getValues(props.name)))}
@@ -1178,6 +1180,32 @@ export function InputField(props) {
                                dependencyGroupLabels={props.dependencyGroupLabels}
                                getValues={props.getValues}
             />
+        case "flexdatepicker":
+            return <FlexibleDatePicker readonly={props.readonly}
+                                       defaultValue={props.defaultValue}
+                                       label={props.label}
+                                       placeholder={props.placeholder ?? t('datepicker.placeholder')}
+                                       error={props.error ? errorToLabel(props.error, props.validationRegexErrorMessageNL, props.validationRegexErrorMessageEN) : null}
+                                       onChange={(value) => {
+                                           onChange(value);
+                                           if (props.setValue) {
+                                               props.setValue(props.name, value, { shouldDirty: true, shouldValidate: true });
+                                           }
+                                       }}
+                                       register={props.register}
+                                       name={props.name}
+                                       isRequired={props.isRequired}
+                                       validationRegex={props.validationRegex}
+                                       extraValidation={props.extraValidation}
+                                       dependencyKey={props.dependencyKey}
+                                       dependencyGroupKeys={props.dependencyGroupKeys}
+                                       dependencyGroupLabels={props.dependencyGroupLabels}
+                                       getValues={props.getValues}
+                                       hardHint={props.hardHint}
+                                       isValid={props.isValid}
+                                       hasError={props.hasError}
+                                       formState={props.formState}
+                                       formReducerState={props.formReducerState} />;
         case "switch":
             return <SwitchField readonly={props.readonly}
                                 defaultValue={props.defaultValue}
@@ -1463,9 +1491,10 @@ export function Tooltip(props) {
                     }}
         >
             { props.element }
-            {isTooltipShown && <div className={`tooltip-wrapper ${getPosition()}`} style={{ width: props.width ?? "128px" }} ref={popup}>
-                {props.contentElement ? props.contentElement : <div dangerouslySetInnerHTML={{__html: props.text}} />}
-                <FontAwesomeIcon className={"tooltip-arrow"} style={{fontSize: "20px"}} icon={getPosition() === 'left' ? faCaretRight : faCaretLeft}/>
+            {isTooltipShown && <div className={`tooltip-wrapper ${getPosition()}`} ref={popup}>
+                <div style={{ width: props.width ?? "128px" }}>{props.contentElement ? props.contentElement : <div dangerouslySetInnerHTML={{__html: props.text}} />}</div>
+
+                <FontAwesomeIcon className={"tooltip-arrow"} style={{fontSize: "20px"}} icon={getPosition() === 'left' ? faCaretRight : getPosition() === 'right' ? faCaretLeft : getPosition() === 'top' ? faCaretDown : faCaretUp}/>
             </div>}
         </div>
     }
@@ -1484,8 +1513,14 @@ export function Tooltip(props) {
         {isTooltipShown &&
         <div>
             <div className={`tooltip-popup ${(isOutsideWindow || props.forceLeft) ? "left" : "right"}`}>
-                <div className={"tooltip-content"} ref={popup} dangerouslySetInnerHTML={{__html: getText()}}>
-                </div>
+                {props.contentElement ? (
+                    <div className={"tooltip-content"} ref={popup}>
+                        {props.contentElement}
+                    </div>
+                ) : (
+                    <div className={"tooltip-content"} ref={popup} dangerouslySetInnerHTML={{__html: getText()}}>
+                    </div>
+                )}
                 <FontAwesomeIcon className={"arrow-left"} icon={(isOutsideWindow || props.forceLeft) ? faCaretRight : faCaretLeft}/>
             </div>
         </div>
@@ -1616,6 +1651,14 @@ function getRelatedLinkRepoItemRow(valuePart, onItemAction, readonly, t) {
         return text;
     }
 
+    const deleteButton =
+        <i className="fas fa-trash delete-icon" onClick={
+            () => {
+                const confirmAction = () => onItemAction({type: "delete", value: valuePart.id})
+                VerificationPopup.show(t('verification.repoItem.delete_repoitemlink.title'), t('verification.repoItem.delete_repoitemlink.subtitle'), confirmAction)
+            }
+        }/>
+
     return <RepoItemFieldRow>
         {!readonly && <DragHandle/>}
         <SortableRow disabled={readonly}>
@@ -1644,12 +1687,7 @@ function getRelatedLinkRepoItemRow(valuePart, onItemAction, readonly, t) {
                     )
                 }
             }/>}
-            {!readonly && <i className="fas fa-trash delete-icon" onClick={
-                () => {
-                    const confirmAction = () => onItemAction({type: "delete", value: valuePart.id})
-                    VerificationPopup.show(t('verification.repoItem.delete_repoitemlink.title'), t('verification.repoItem.delete_repoitemlink.subtitle'), confirmAction)
-                }
-            }/>}
+            {!readonly && <Tooltip element={deleteButton} text={t('link_field.button_unlink')} position={"bottom"} width={"100%"}/>}
         </SortableRow>
     </RepoItemFieldRow>
 }
@@ -1764,6 +1802,19 @@ function getRelatedAttachmentRepoItemRow(valuePart, onItemAction, readonly, t) {
         return text;
     }
 
+    const deleteButton =
+        <i className="fas fa-trash delete-icon" onClick={
+            () => {
+                const confirmAction = () => onItemAction({type: "delete", value: valuePart.id})
+                VerificationPopup.show(t('verification.repoItem.delete_repoitemrepoitemfile.title'), "", confirmAction)
+            }
+        }/>
+
+    const editButton =
+        <i className="fas fa-edit edit-icon" onClick={() => {
+            onItemAction({type: "edit", value: valuePart.id})
+        }}/>
+
     return <RepoItemFieldRow>
         {!readonly && <DragHandle hasAccessRight={!!summary.accessRight}/>}
         <SortableRow disabled={readonly}>
@@ -1798,21 +1849,8 @@ function getRelatedAttachmentRepoItemRow(valuePart, onItemAction, readonly, t) {
             <RelatedRepoItemLabelContainer>
                 { summary.important && <AttachmentRepoItemLabel>{t('attachment_field.important')}</AttachmentRepoItemLabel> }
             </RelatedRepoItemLabelContainer>
-            {!readonly && <i className="fas fa-edit edit-icon" onClick={
-                () => {
-                    onItemAction({
-                            type: "edit",
-                            value: valuePart.id
-                        }
-                    )
-                }
-            }/>}
-            {!readonly && <i className="fas fa-trash delete-icon" onClick={
-                () => {
-                    const confirmAction = () => onItemAction({type: "delete", value: valuePart.id})
-                    VerificationPopup.show(t('verification.repoItem.delete_repoitemrepoitemfile.title'), "", confirmAction)
-                }
-            }/>}
+            {!readonly && <Tooltip element={editButton} text={t('attachment_field.button_edit')} position={"bottom"} width={"100%"}/>}
+            {!readonly && <Tooltip element={deleteButton} text={t('attachment_field.button_unlink')} position={"bottom"} width={"100%"}/>}
         </SortableRow>
     </RepoItemFieldRow>
 }
@@ -1843,6 +1881,17 @@ function getPersonInvolvedRepoItemRow(valuePart, onItemAction, readonly, t) {
                                       target={"_blank"} enabled={readonly}>{title}</MarkedupLink>
     }
 
+    const deleteButton =
+        <i className="fas fa-trash delete-icon" onClick={() => {
+            const confirmAction = () => onItemAction({type: "delete", value: summary.id})
+            VerificationPopup.show(t('verification.author.delete.title'), "", confirmAction)
+        }}/>
+
+    const editButton =
+        <i className="fas fa-edit edit-icon" onClick={() => {
+            onItemAction({type: "edit", value: summary.id})
+        }}/>
+
     return <RepoItemFieldRow>
         {!readonly && <DragHandle/>}
         <SortableRow disabled={readonly}>
@@ -1851,19 +1900,8 @@ function getPersonInvolvedRepoItemRow(valuePart, onItemAction, readonly, t) {
                 { summary.subtitleNL && summary.subtitleNL !== '' && <PersonInvolvedRepoItemLabel>{summary.subtitleNL}</PersonInvolvedRepoItemLabel> }
                 { summary.external && <PersonInvolvedRepoItemLabel>{t('repoitem.personinvolved_field.external')}</PersonInvolvedRepoItemLabel> }
             </RelatedRepoItemLabelContainer>
-            {!readonly && <i className="fas fa-edit edit-icon" onClick={
-                () => {
-                    onItemAction({
-                            type: "edit",
-                        value: summary.id
-                        }
-                    )
-                }
-            }/>}
-            {!readonly && <i className="fas fa-trash delete-icon" onClick={() => {
-                const confirmAction = () => onItemAction({type: "delete", value: summary.id})
-                VerificationPopup.show(t('verification.author.delete.title'), "", confirmAction)
-            }}/>}
+            {!readonly && <Tooltip element={editButton} text={t('repoitem.personinvolved_field.button_edit')} position={"bottom"} width={"100%"}/>}
+            {!readonly && <Tooltip element={deleteButton} text={t('repoitem.personinvolved_field.button_unlink')} position={"bottom"} width={"100%"}/>}
         </SortableRow>
     </RepoItemFieldRow>
 }
@@ -2050,14 +2088,16 @@ const SortableRow = styled.div`
         margin-left: 33px;
     }
 
-    .edit-icon {
-        margin-left: 7px;
-        font-size: 12px;
-        cursor: pointer;
+    .element-tooltip {
+        margin-left: 15px;
     }
 
-    .delete-icon {
-        margin-left: 22px;
+    .edit-icon, .delete-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
         font-size: 12px;
         cursor: pointer;
     }

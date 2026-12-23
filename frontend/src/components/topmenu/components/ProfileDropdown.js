@@ -33,6 +33,8 @@ function ProfileDropdown() {
     const [userRoles, setUserRoles] = useAppStorageState(StorageKey.USER_ROLES);
     const [userInstitute, setUserInstitute] = useAppStorageState(StorageKey.USER_INSTITUTE);
     const [user, setUser] = useAppStorageState(StorageKey.USER);
+    const [personConfigId, setPersonConfigId] = useAppStorageState(StorageKey.PERSON_CONFIG_ID);
+    const [languageLocale, setLanguageLocale] = useAppStorageState(StorageKey.LANGUAGE_LOCALE);
 
     const [isExpanded, setExpanded] = useState(false);
     const {t, i18n} = useTranslation();
@@ -53,7 +55,9 @@ function ProfileDropdown() {
                 setCanViewProfiles,
                 setCanViewProjects,
                 setCanViewReports,
-                setCanViewBin
+                setCanViewBin,
+                setPersonConfigId,
+                setLanguageLocale
             };
             logoutUser(setters, navigate);
         }),

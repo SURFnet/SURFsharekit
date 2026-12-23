@@ -49,6 +49,8 @@ function SideMenu(props) {
     const [defaultInstituteImageUrl, setDefaultInstituteImageUrl] = useState(
         userInstitute?.image?.url || defaultLogo
     );
+    const [personConfigId, setPersonConfigId] = useAppStorageState(StorageKey.PERSON_CONFIG_ID);
+    const [languageLocale, setLanguageLocale] = useAppStorageState(StorageKey.LANGUAGE_LOCALE);
 
     const [isEnvironmentBannerVisible] = useGlobalState("isEnvironmentBannerVisible", false);
     const {t} = useTranslation();
@@ -67,6 +69,8 @@ function SideMenu(props) {
                     setSideMenuPermissions(permissions)
                     setUserPermissions(permissions)
                     setSideMenuLogoAndUserInstitute(personInformationData);
+                    setPersonConfigId(personInformationData.config?.id);
+                    setLanguageLocale(personInformationData.config?.languageLocale ?? "nl");
                 }, (error) => {
                     Toaster.showServerError(error)
                 });

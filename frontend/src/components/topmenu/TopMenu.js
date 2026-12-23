@@ -21,6 +21,7 @@ import TopMenuSearch from "./components/TopMenuSearch";
 import TopMenuButton from "./components/TopMenuButton";
 import LanguageSwitch from "./components/LanguageSwitch";
 import ProfileDropdown from "./components/ProfileDropdown";
+import {UserPermissions} from "../../util/UserPermissions";
 import {useNavigate, useLocation} from "react-router-dom";
 import {useGlobalState} from "../../util/GlobalState";
 import Api from "../../util/api/Api";
@@ -70,19 +71,10 @@ function TopMenu(props) {
                     </LeftContentContainer>
 
                     <RightContentContainer>
+                        {!UserPermissions.isOnlyExtern(userRoles) &&
                         <TopMenuSearch
                             placeholder={t("top_menu.search.placeholder")}
-                        />
-
-                        {userIsSiteAdminOrSupporter &&
-                            <TopMenuButton
-                                icon={TasksIcon}
-                                onClick={() => {
-                                    navigate("/dashboard")
-                                }}
-                                count={taskCount}
-                            />
-                        }
+                        />}
 
                         {/* TODO: Yet to be implemented*/}
                         {/*<TopMenuButton*/}

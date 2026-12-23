@@ -2,7 +2,11 @@
   "language": {
     "current_code": "en",
     "dutch": "Nederlands",
-    "english": "English"
+    "english": "English",
+    "success_toast": "Language saved successfully"
+  },
+  "person_card": {
+    "you": "You"
   },
   "login":  {
     "error": {
@@ -23,6 +27,8 @@
       "sram_error": "SRAM authentication failed. Please try again.",
       "conext_error": "SURFconext authentication failed. Please try again.",
       "authorization_code_invalid": "The authorization code is invalid or has expired. Please try logging in again.",
+      "institution_login_required": "You have logged in with your institution account before. Please log in with your institution account instead of eduID.",
+      "profile_of_other_institute": "A profile with this email address already belongs to another institution. Log in with the account of that institution or contact the SURFsharekit service desk.",
       "generic": "An unexpected error occurred during login. Please try again."
     }
   },
@@ -75,7 +81,8 @@
     "start_step": {
       "title": "Let's share",
       "text": "You are all set! With Sharekit you can easily and quickly store material and make it freely available.",
-      "start": "Start"
+      "start": "Start",
+      "no_institute_member": "You have not been added to an institution yet. A supporter or site admin of your institution can add you."
     },
     "suggestion_step": {
       "title": "Is this you too?",
@@ -146,18 +153,35 @@
           "material": "Material",
           "type": "Type",
           "organization": "Organisation",
+          "claimedBy": "Assigned to",
+          "claimedBy_me": "Assigned to me",
           "includesFile": "Includes file",
           "includesUrl": "Includes url",
-          "remove_filters": "Remove all filters"
+          "remove_filters": "Remove all filters",
+          "no_claimed_task_options": "no claimed tasks to filter on"
         }
+      },
+      "tab_open_tasks": {
+        "title": "Open tasks",
+        "empty": "You have no open tasks"
+      },
+      "tab_my_tasks": {
+        "title": "My tasks",
+        "empty": "You have no tasks"
+      },
+      "tab_completed_tasks": {
+        "title": "Completed tasks",
+        "empty": "You have no completed tasks"
       },
       "header": {
         "title": "Title",
-        "material": "Material",
         "type": "Type",
-        "organization": "Organization",
-        "date": "Date",
-        "action": "Action"
+        "organization": "Organisation",
+        "created_at": "Created at",
+        "assigned_at" : "Assigned at",
+        "assigned_to" : "Assigned to",
+        "completed_by": "Completed by",
+        "status": "Status"
       },
       "type": {
         "claim": "Claim request",
@@ -165,8 +189,21 @@
         "fill": "Enrich request",
         "recover": "Deletion request"
       },
+      "status": {
+        "approved": "Approved",
+        "declined": "Declined",
+        "reason_of_decline": "Reason for decline:"
+      },
       "empty": {
-        "title": "You have no completed tasks"
+        "title": "You have no completed tasks",
+        "unassigned": "Unassigned",
+        "unknown_date": "Unknown date",
+        "unknown_user": "Unknown user"
+      },
+      "update_task_user": {
+        "title": "Assign task",
+        "description": "Choose someone within your organisation to assign this task to.",
+        "search_placeholder": "Search for a name, function or organisation..."
       },
       "task_title": {
         "claim": "{{institute}} wants to add {{personName}} to the Member group {{institute}}",
@@ -188,20 +225,35 @@
       },
       "tooltips": {
         "accept_claim": "This person will be added to the organisation of the applicant",
+        "decline_claim": "This person will not be added to the organisation of the applicant",
         "completed_by": "This task was completed by:"
       },
       "dropdown_titles": {
-        "add_person": "Add person",
-        "approve_publication": "Approve publication",
-        "finish_publication": "Enrich publication",
-        "delete_publication": "Delete publication",
-        "recover_publication": "Recover publication"
+        "actions": "Actions",
+        "approve": "Accept",
+        "decline": "Decline",
+        "assign": "Assign task",
+        "handle": "Handle task",
+        "approve_deletion": "Approve deletion",
+        "recover_publication": "Restore publication"
       },
       "decline_modal": {
         "title": "Reason of decline",
         "send_button": "Send"
       },
-      "not_found": "This task has already been completed or is no longer relevant"
+      "not_found": "This task has already been completed or is no longer relevant",
+      "claimed_by_other": "This task has already been picked up by {{name}}",
+      "approve_deletion_popup": {
+        "title": "Approve deletion",
+        "subtitle": "The publication stays in the trash and the task will be completed."
+      },
+      "toasts": {
+        "assigned": "The task has been assigned",
+        "approved": "The task has been approved",
+        "declined": "The task has been declined",
+        "deletion_approved": "The deletion has been approved",
+        "publication_recovered": "The publication has been restored"
+      }
     },
     "message_morning": "Good morning",
     "message_afternoon": "Good afternoon",
@@ -478,7 +530,9 @@
       "empty": "No authors or contributors have been added",
       "select_person": "Select person",
       "create_person": "Create person",
-      "external": "External"
+      "external": "External",
+      "button_unlink": "Unlink",
+      "button_edit": "Edit"
     },
     "researchobject_field": {
       "add": "Add a research",
@@ -513,6 +567,8 @@
     "button_review": "Review",
     "button_review_active": "Reviewing",
     "button_save_republish": "Republish",
+    "button_archive": "Archive",
+    "button_remove": "Remove",
     "popup": {
       "title": "New publication",
       "organisation_title": "For which organisation do you want to add a publication?",
@@ -667,10 +723,11 @@
     "generate_doi_confirmation": {
       "title": "Confirmation",
       "subtitle": "You're about to request a DOI. This can't be undone. Are you sure?"
+    },
+    "owner": "OWNER",
+    "update_owner_popup": {
+      "title": "Change owner"
     }
-  },
-  "datepicker": {
-    "placeholder": "Maak een keuze"
   },
   "vocabulary_field": {
     "actions": {
@@ -716,10 +773,15 @@
   },
   "multi_select_suborganisation_field": {
     "placeholder": "Search or select...",
+    "no_permission_placeholder": "Only an option if you have the right permission",
     "inactive": "inactive"
   },
   "datepicker": {
-    "placeholder": "Choose a date"
+    "placeholder": "Choose a date",
+    "date_range": "Publication period",
+    "precision_year": "Year",
+    "precision_month": "Month",
+    "precision_full": "Date"
   },
   "error_message": {
     "load_options_failed": "Loading failed, click here to try again",
@@ -778,7 +840,9 @@
   },
   "attachment_field": {
     "empty": "No attachments were uploaded",
-    "important": "Important"
+    "important": "Important",
+    "button_unlink": "Unlink",
+    "button_edit": "Edit"
   },
   "learningobject_field": {
     "add": "Add learning material",
@@ -787,7 +851,8 @@
   "link_field": {
     "add": "Add link",
     "empty": "No links were added",
-    "important": "Important"
+    "important": "Important",
+    "button_unlink": "Unlink"
   },
   "repoitem_field": {
     "empty": "No objects were linked"
@@ -842,6 +907,7 @@
     "add": "Add user",
     "active": "active",
     "inactive": "inactive",
+    "extern": "external",
     "titulatuur": "Title",
     "firstName": "First name",
     "surnamePrefix": "Middle name",
@@ -894,6 +960,8 @@
       "tooltip": "With a claim request you can claim persons for your own institute. The siteadmin of the institute the person is linked to will have to approve this."
     },
     "claim_popup_tooltip": "With a claim request you can claim people for your own organization. The site manager of the organization to which the person is associated must agree to this.",
+    "button_claim": "Claim",
+    "button_edit": "Edit",
     "tab_notifications": "Notification settings",
     "notification_type": "Notification type",
     "tab_owned_publications": "Owner of",
@@ -904,6 +972,8 @@
     "profile_surname": "SURNAME",
     "organisation": "Organisation",
     "root_organisation": "Root organization",
+    "sub_organisation": "Organisational unit",
+    "optional": "Optional",
     "profile_city": "CITY",
     "profile_email": "EMAIL",
     "profile_email_alt": "ALTERNATIVE EMAIL",
@@ -916,10 +986,12 @@
     "profile_isni": "ISNI",
     "profile_hogeschool_id": "INSTITUTE ID",
     "profile_root_institutes": "ORGANISATIONS",
+    "profile_sub_institutes": "ORGANISATIONAL UNITS",
     "profile_function": "FUNCTION",
     "profile_function_options": {
       "role_lecturer": "Lecturer",
       "teacher": "Teacher",
+      "teacher_researcher": "Teacher researcher",
       "researcher": "Researcher",
       "student": "Student",
       "staff_employee": "(Staff) employee",
@@ -948,8 +1020,12 @@
     },
     "register_orcid": "Register or connect ORCID ID"
   },
+  "sram": {
+    "tooltipMarkdownText": "With SURF Research Access Management (SRAM) you can easily manage access to your collaborations and communities.\n* Log in to the platform and go to your collaboration.\n* Open the **Collaborations** or **Members** tab to invite or remove people.\n* Assign specific rights via the members list that determine what a user is allowed to do within the collaboration.\n\nFor comprehensive step-by-step guides, manuals and technical documentation, you can consult the [**SURF User Knowledge Base**](https://servicedesk.surf.nl/wiki/spaces/WIKI/pages/102836715/SRAM)."
+  },
   "group": {
     "group": "Group",
+    "manage_in_sram": "Manage groups",
     "organisation": "Organisation",
     "organisation_level": "Type",
     "organisation_type": "Type of organisation",
@@ -1088,9 +1164,11 @@
     "server_error": "An unexpected error has occurred. Please refresh the page or try again later. If the problem persists, please contact the service desk and quote the error code:",
     "server_error_generic": "Something went wrong on our side. Please contact the administrator.",
     "repo_item": {
-      "delete_request": "The removal request has been submitted to the site manager."
+      "delete_request": "The removal request has been submitted to the site manager.",
+      "owner_changed": "The owner of the publication has been changed."
     },
-    "organisation_already_selected": "The publication is already linked to this organisation."
+    "organisation_already_selected": "The publication is already linked to this organisation.",
+    "user_already_owner": "This person is already the owner of the publication."
   },
   "email_field": {
     "unknown": "Unknown",

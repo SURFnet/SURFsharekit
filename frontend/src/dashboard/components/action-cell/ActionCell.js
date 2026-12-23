@@ -1,20 +1,21 @@
-import React, {useEffect, useState} from 'react';
+import React from 'react';
 import ModalButton, {MODAL_ALIGNMENT, MODAL_VERTICAL_ALIGNMENT} from "../../../styled-components/buttons/ModalButton";
 import BasicDropdownList from "../../../styled-components/dropdowns/dropdown-lists/BasicDropdownList";
 import BasicDropdownItem from "../../../styled-components/dropdowns/dropdown-items/BasicDropdownItem";
 import SURFButton from "../../../styled-components/buttons/SURFButton";
-import {flame, greyDarker, greyLight, oceanGreen, spaceCadet, white} from "../../../Mixins";
-import {faCheck, faChevronDown, faTimes} from "@fortawesome/free-solid-svg-icons";
-import TextInputModal from "../../../styled-components/modals/TextInputModal";
+import {greyLight, spaceCadet, white} from "../../../Mixins";
+import {faChevronDown} from "@fortawesome/free-solid-svg-icons";
 import styled from "styled-components";
 import {GlobalPageMethods} from "../../../components/page/Page";
 import Toaster from "../../../util/toaster/Toaster";
 import Api from "../../../util/api/Api";
-import TaskHelper, {TASK_ACTION, TASK_ACTION_BUTTON_TYPE, TASK_TYPE} from "../../../util/TaskHelper";
+import {TASK_ACTION, TASK_TYPE} from "../../../util/TaskHelper";
 import {useTranslation} from "react-i18next";
-import {useNavigate} from "react-router-dom";
-import {restore} from "../../../trashcan/TrashcanResultRow";
 import {useNavigation} from "../../../providers/NavigationProvider";
+import UpdateTaskPersonPopup from "../UpdateTaskPersonPopup/UpdateTaskPersonPopup";
+import {StorageKey, useAppStorageState} from "../../../util/AppStorage";
+import VerificationPopup from "../../../verification/VerificationPopup";
+import RestorePublicationPopup from "../../../publications/restorepublicationpopup/RestorePublicationPopup";
 
 function ActionCell(props) {
     const {
@@ -24,7 +25,7 @@ function ActionCell(props) {
 
     const {t} = useTranslation();
     const navigate = useNavigation();
-    const [redirect, setRedirect] = useState(false)
+    const [user] = useAppStorageState(StorageKey.USER);
 
     return (
         <Cell>
@@ -33,51 +34,17 @@ function ActionCell(props) {
                 modalVerticalAlignment={MODAL_VERTICAL_ALIGNMENT.BOTTOM}
                 modal={
                     <BasicDropdownList
-                        dropdownItems={getDropdownItems()}
+                        dropdownItems={getDropdownItems(task)}
                     />
                 }
                 button={
                     <SURFButton
                         width={"135px"}
                         backgroundColor={white}
-                        text={TaskHelper.getTaskActionButtonText(task, TASK_ACTION_BUTTON_TYPE.POSITIVE)}
+                        text={t("dashboard.tasks.dropdown_titles.actions")}
                         textSize={"12px"}
                         textColor={spaceCadet}
                         border={`1px solid ${spaceCadet}`}
-                        iconStart={faCheck}
-                        iconStartSize={"14px"}
-                        iconStartColor={oceanGreen}
-                        iconEnd={faChevronDown}
-                        iconEndSize={"6px"}
-                        padding={"0 10px"}
-                    />
-                }
-            />
-
-            <ModalButton
-                modalHorizontalAlignment={MODAL_ALIGNMENT.RIGHT}
-                modalVerticalAlignment={MODAL_VERTICAL_ALIGNMENT.BOTTOM}
-                modal={
-                    task.type === TASK_TYPE.FILL ?
-                        <BasicDropdownList
-                            dropdownItems={getDropdownItems("delete")}
-                        />
-                        :
-                        <TextInputModal
-                            onSendButtonClick={(text) => patchTask(task, TASK_ACTION.DECLINE, text)}
-                        />
-                }
-                button={
-                    <SURFButton
-                        width={"135px"}
-                        backgroundColor={white}
-                        text={TaskHelper.getTaskActionButtonText(task, TASK_ACTION_BUTTON_TYPE.NEGATIVE)}
-                        textSize={"12px"}
-                        textColor={spaceCadet}
-                        border={`1px solid ${spaceCadet}`}
-                        iconStart={faTimes}
-                        iconStartSize={"14px"}
-                        iconStartColor={flame}
                         iconEnd={faChevronDown}
                         iconEndSize={"6px"}
                         padding={"0 10px"}
@@ -87,93 +54,128 @@ function ActionCell(props) {
         </Cell>
     )
 
-    function getRepoItemID(task) {
+    function getDropdownItems(task) {
         if (task) {
-            return task.repoItem.id;
-        }
-    }
+            const claimedById = task.claimedBy?.id != null ? String(task.claimedBy.id) : null;
+            const isClaimedByLoggedInUser = claimedById != null && user?.id != null && claimedById === String(user.id);
+            const isUnassigned = claimedById == null;
+            // Anyone who can see the task may handle it, as long as nobody else picked it up.
+            // An unassigned task is assigned to the user who handles it.
+            const canHandle = isUnassigned || isClaimedByLoggedInUser;
 
-    function getRepoItemType(task) {
-        if (task) {
-            return task.repoItem.type;
-        }
-    }
+            const dropdownItems = [];
 
-    function getDropdownItems(action) {
-        switch (task.type) {
-            case TASK_TYPE.CLAIM: {
-                return [
-                    new BasicDropdownItem(
-                        t("dashboard.tasks.dropdown_titles.add_person"),
-                        t("dashboard.tasks.tooltips.accept_claim"),
-                        () => {
-                            patchTask(task, TASK_ACTION.APPROVE)
-                        }
-                    )
-                ]
-            }
-            case TASK_TYPE.REVIEW: {
-                return [
-                    new BasicDropdownItem(
-                    t("dashboard.tasks.dropdown_titles.approve_publication"),
-                        null,
-                        () => {
-                            patchTask(task, TASK_ACTION.APPROVE)
-                        }
-                    )
-                ]
-            }
-            case TASK_TYPE.RECOVER: {
-                if (action) {
-                    return [
-                        new BasicDropdownItem(
-                            t("dashboard.tasks.dropdown_titles.recover_publication"),
-                            null,
-                            () => {
-                                patchTask(task, TASK_ACTION.DECLINE, null, true);
-                            }
-                        )
-                    ]
-                } else {
-                    return [
-                        new BasicDropdownItem(
-                            t("dashboard.tasks.dropdown_titles.delete_publication"),
-                            null,
-                            () => {
-                                patchTask(task, TASK_ACTION.APPROVE)
-                            }
-                        )
-                    ]
-                }
+            if (canHandle) {
+                switch (task.type) {
+                    case TASK_TYPE.CLAIM:
+                        dropdownItems.push(
+                            new BasicDropdownItem(
+                                t("dashboard.tasks.dropdown_titles.approve"),
+                                t("dashboard.tasks.tooltips.accept_claim"),
+                                () => {
+                                    patchTask(task, TASK_ACTION.APPROVE);
+                                }
+                            ),
+                            new BasicDropdownItem(
+                                t("dashboard.tasks.dropdown_titles.decline"),
+                                t("dashboard.tasks.tooltips.decline_claim"),
+                                () => {
+                                    patchTask(task, TASK_ACTION.DECLINE);
+                                }
+                            )
+                        );
+                        break;
 
-            }
-            case TASK_TYPE.FILL: {
-                if (action) {
-                    return [
-                        new BasicDropdownItem(
-                            t("dashboard.tasks.dropdown_titles.delete_publication"),
-                            null,
-                            () => {
-                                patchTask(task, TASK_ACTION.DECLINE,"Deleted");
-                            }
-                        )
-                    ]
-                } else {
-                    return [
-                        new BasicDropdownItem(
-                            t("dashboard.tasks.dropdown_titles.finish_publication"),
-                            null,
-                            () => {
-                                patchTask(task, TASK_ACTION.APPROVE, null, true);
-                            }
-                        )
-                    ]
+                    case TASK_TYPE.RECOVER:
+                        dropdownItems.push(
+                            new BasicDropdownItem(
+                                t("dashboard.tasks.dropdown_titles.approve_deletion"),
+                                null,
+                                () => {
+                                    VerificationPopup.show(
+                                        t("dashboard.tasks.approve_deletion_popup.title"),
+                                        t("dashboard.tasks.approve_deletion_popup.subtitle"),
+                                        () => {
+                                            patchTask(task, TASK_ACTION.APPROVE, {
+                                                successMessage: t("dashboard.tasks.toasts.deletion_approved")
+                                            });
+                                        }
+                                    );
+                                }
+                            ),
+                            new BasicDropdownItem(
+                                t("dashboard.tasks.dropdown_titles.recover_publication"),
+                                null,
+                                () => {
+                                    RestorePublicationPopup.show((reason) => {
+                                        patchTask(task, TASK_ACTION.DECLINE, {
+                                            reasonOfDecline: reason,
+                                            successMessage: t("dashboard.tasks.toasts.publication_recovered")
+                                        });
+                                    }, 'tasks');
+                                }
+                            ),
+                            createHandleItem(task, isUnassigned)
+                        );
+                        break;
+
+                    default:
+                        dropdownItems.push(createHandleItem(task, isUnassigned));
+                        break;
                 }
             }
+
+            dropdownItems.push(
+                new BasicDropdownItem(
+                    t("dashboard.tasks.dropdown_titles.assign"),
+                    null,
+                    () => {
+                        UpdateTaskPersonPopup.show(
+                            task.instituteUuid,
+                            t("dashboard.tasks.dropdown_titles.assign"),
+                            null,
+                            (selectedUserId) => {
+                                patchTask(task, TASK_ACTION.ASSIGN, {userId: selectedUserId});
+                            }
+                        );
+                    }
+                )
+            );
+
+            return dropdownItems;
         }
     }
 
-    function patchTask(task, action, reasonOfDecline = null, redirect = false) {
+    function createHandleItem(task, isUnassigned) {
+        return new BasicDropdownItem(
+            t("dashboard.tasks.dropdown_titles.handle"),
+            null,
+            () => {
+                const openPublication = () => navigate(`/publications/${task.repoItem.id}?source=tasks`);
+                if (isUnassigned) {
+                    // Assign the task to the current user first, so nobody else picks it up while handling it
+                    patchTask(task, TASK_ACTION.ASSIGN, {userId: user.id, onSuccess: openPublication});
+                } else {
+                    openPublication();
+                }
+            }
+        );
+    }
+
+    function getDefaultSuccessMessage(action) {
+        switch (action) {
+            case TASK_ACTION.ASSIGN:
+                return t("dashboard.tasks.toasts.assigned")
+            case TASK_ACTION.APPROVE:
+                return t("dashboard.tasks.toasts.approved")
+            case TASK_ACTION.DECLINE:
+                return t("dashboard.tasks.toasts.declined")
+            default:
+                return ""
+        }
+    }
+
+    function patchTask(task, action, {userId = null, reasonOfDecline = null, successMessage = null, onSuccess: onSuccessCallback = null} = {}) {
         GlobalPageMethods.setFullScreenLoading(true)
 
         function onValidate(response) {
@@ -182,14 +184,12 @@ function ActionCell(props) {
         function onSuccess(response) {
             GlobalPageMethods.setFullScreenLoading(false)
 
-            if (task.type !== TASK_TYPE.FILL) {
-                Toaster.showToaster({message: t("publication.request_save_publication_success")})
+            if (onSuccessCallback) {
+                onSuccessCallback(response)
+                return
             }
 
-            if (redirect) {
-                navigate(`./publications/${getRepoItemID(task)}`)
-            }
-
+            Toaster.showToaster({message: successMessage ?? getDefaultSuccessMessage(action)})
             onActionSuccess(task.id)
         }
 
@@ -217,14 +217,28 @@ function ActionCell(props) {
             }
         }
 
+        const attributes = {}
+
+        switch (action) {
+            case TASK_ACTION.ASSIGN:
+                attributes.claimedBy = userId
+                attributes.claimedAt = new Date().toISOString().replace('T', ' ').substring(0, 19)
+                break;
+            case TASK_ACTION.APPROVE:
+                attributes.action = action
+                attributes.reasonOfDecline = reasonOfDecline
+                break;
+            case TASK_ACTION.DECLINE:
+                attributes.action = action
+                attributes.reasonOfDecline = reasonOfDecline
+                break;
+        }
+
         const patchData = {
             "data": {
                 "type": "task",
                 "id": task.id,
-                "attributes": {
-                    "action": action,
-                    "reasonOfDecline": reasonOfDecline
-                }
+                "attributes": attributes
             }
         };
 

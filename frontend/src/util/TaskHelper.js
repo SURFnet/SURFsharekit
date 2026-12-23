@@ -1,18 +1,27 @@
 import React from "react";
-import i18n from "i18next";
+import i18n, {t} from "i18next";
 import DOMPurify from "dompurify";
 import {HelperFunctions} from "./HelperFunctions";
 import {ReactComponent as IconCalendarDays} from "../resources/icons/ic-calendar-days.svg";
 import styled from "styled-components";
 
+export const TASK_TABLE_TYPE = {
+    INCOMPLETE : "INCOMPLETE",
+    MINE : "MINE",
+    COMPLETED: "COMPLETED"
+}
+
 export const TASK_TYPE = {
     CLAIM : "CLAIM",
     REVIEW : "REVIEW",
     FILL: "FILL",
-    RECOVER: "RECOVER"
+    RECOVER: "RECOVER",
+    ASSIGN: "ASSIGN"
 }
 
 export const TASK_ACTION = {
+    ASSIGN : "ASSIGN",
+    HANDLE : "HANDLE",
     APPROVE : "APPROVE",
     DECLINE: "DECLINE",
     DELETE: "DELETE",
@@ -45,13 +54,17 @@ class TaskHelper {
         }
     }
 
+    static getPersonName(person, nullString = "") {
+        return person?.name ?? nullString
+    }
+
     static getTaskTitle(task) {
         const taskData = JSON.parse(task.data)
         switch (task.type) {
             case TASK_TYPE.CLAIM: {
                 const claim = taskData.claim
                 const nameOfPersonToClaim = claim.claimedPerson.fullName
-                const nameOfInstituteMakingClaim = claim.instituteTitle
+                const nameOfInstituteMakingClaim = DOMPurify.sanitize(claim.instituteTitle)
 
                 return i18n.t("dashboard.tasks.task_title.claim", {
                     institute: nameOfInstituteMakingClaim,
@@ -167,6 +180,10 @@ class TaskHelper {
     }
 
     static getDate(date) {
+        if (date === null || date === undefined || date === "") {
+            return null;
+        }
+
         const dateFormat = HelperFunctions.getDateFormat(date, {
             year: 'numeric',
             month: 'short',

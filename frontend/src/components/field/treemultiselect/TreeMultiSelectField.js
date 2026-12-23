@@ -1336,13 +1336,19 @@ export function TreeMultiSelectField(props) {
                         )
                     })}
 
-                    {!isInitialLoading &&
+                    {(!isInitialLoading && !allVocabulariesSelected) &&
                         <AddVocabularyButton
                             key={'add-vocabulary-button'}
-                            onClick={(!isLoading && !allVocabulariesSelected) ? () => openVocabularyPopup(vocabularyOptions) : null}
                             disabled={isLoading || allVocabulariesSelected}
+                            onClick={(!isLoading && !allVocabulariesSelected) ? () => openVocabularyPopup(vocabularyOptions) : null}
                         >
-                            <span>+ {props.addText}</span>
+                            {isLoading
+                                ? <>
+                                    <AddVocabularySpinner />
+                                    <span>{t('treemultiselect_field.loading')}</span>
+                                </>
+                                : <span>+ {props.addText}</span>
+                            }
                         </AddVocabularyButton>
                     }
                 </VocabularyTagRow>
@@ -1413,12 +1419,6 @@ export function TreeMultiSelectField(props) {
                                                             <SearchResultPrefLabel>
                                                                 {result.prefLabel}
                                                             </SearchResultPrefLabel>
-                                                            {result.altLabel ? (
-                                                                <SearchResultAltLabel>
-                                                                    {t('treemultiselect_field.search_alt_prefix')}{' '}
-                                                                    {result.altLabel}
-                                                                </SearchResultAltLabel>
-                                                            ) : null}
                                                         </SearchResultLabelRow>
                                                         {result.breadcrumb ? (
                                                             <SearchResultBreadcrumb>
@@ -1445,14 +1445,6 @@ export function TreeMultiSelectField(props) {
                                                 </LoadMoreRow>
                                             )}
                                         </SearchResultsList>
-                                        <SearchResultsFooter>
-                                            <span>
-                                                {selectedSearchResults.length}{' '}
-                                                {selectedSearchResults.length === 1
-                                                    ? t('treemultiselect_field.search_selected_one')
-                                                    : t('treemultiselect_field.search_selected_other')}
-                                            </span>
-                                        </SearchResultsFooter>
                                     </SearchResultsDropdown>
                                 )}
                             </SearchBarWrapper>
@@ -2147,6 +2139,7 @@ export function TreeMultiSelectField(props) {
                 }
                 Toaster.showServerError(error)
                 GlobalPageMethods.setFullScreenLoading(false)
+                setIsLoading(false);
             });
         } else {
             console.error("No vocabulary selected or vocabulary.id is undefined");
@@ -2263,6 +2256,20 @@ const AddVocabularyButton = styled.div`
     }
 `;
 
+const addVocabularySpin = keyframes`
+    to { transform: rotate(360deg); }
+`;
+
+const AddVocabularySpinner = styled.span`
+    width: 13px;
+    height: 13px;
+    margin-right: 8px;
+    border: 2px solid rgba(144, 106, 241, 0.3);
+    border-top-color: ${majorelle};
+    border-radius: 50%;
+    animation: ${addVocabularySpin} 0.6s linear infinite;
+`;
+
 const ContentContainer = styled.div`
     display: flex;
     margin-top: 16px;
@@ -2288,11 +2295,11 @@ const LeftPanel = styled.div`
 
 const SearchBar = styled.div`
     background-color: ${greyLighter};
-    padding: 10px 0 10px 20px;
+    padding: 14px 0 14px 20px;
     display: flex;
     align-items: center;
     border-radius: 10px;
-    max-height: 32px;
+    max-height: 42px;
     border: 1px solid ${greyMedium};
 `;
 
@@ -2675,33 +2682,33 @@ const SearchResultsDropdown = styled.div`
 
 const SearchResultsHeader = styled.h3`
     ${openSans()};
-    font-size: 16px;
+    font-size: 12px;
     font-weight: 700;
     color: ${spaceCadetLight};
-    padding: 16px 20px 8px;
+    padding: 6px 12px 2px;
     margin: 0;
 `;
 
 const SearchResultsList = styled.div`
     flex: 1;
-    max-height: 320px;
+    max-height: 340px;
     overflow-y: auto;
     overscroll-behavior: contain;
 `;
 
 const SearchResultsStatus = styled.div`
-    padding: 16px 20px;
+    padding: 4px 12px;
     text-align: center;
     ${openSans()};
-    font-size: 13px;
+    font-size: 12px;
     color: ${greyDark};
 `;
 
 const SearchResultRow = styled.div`
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 14px 20px;
+    gap: 8px;
+    padding: 4px 12px;
     border-bottom: 1px solid ${greyLighter};
     cursor: ${(p) => (p.$dimmed ? 'wait' : 'pointer')};
     opacity: ${(p) => (p.$dimmed ? 0.55 : 1)};
@@ -2718,25 +2725,26 @@ const SearchResultRow = styled.div`
 
 const SearchResultContent = styled.div`
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    align-items: baseline;
+    gap: 6px;
     min-width: 0;
     flex: 1;
+    overflow: hidden;
 `;
 
 const SearchResultLabelRow = styled.div`
     display: flex;
     align-items: baseline;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: 6px;
+    flex-shrink: 0;
 `;
 
 const SearchResultPrefLabel = styled.span`
     ${openSans()};
-    font-size: 15px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
     color: #1a1a1a;
-    flex-shrink: 0;
+    white-space: nowrap;
 `;
 
 const SearchResultAltLabel = styled.span`
@@ -2751,21 +2759,20 @@ const SearchResultAltLabel = styled.span`
 
 const SearchResultBreadcrumb = styled.span`
     ${openSans()};
-    font-size: 12px;
+    font-size: 10px;
     color: ${majorelle};
-    text-decoration: underline;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 `;
 
 const SearchResultsFooter = styled.div`
-    padding: 10px 20px;
+    padding: 4px 12px;
     border-top: 1px solid ${greyLighter};
 
     span {
         ${openSans()};
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 700;
         letter-spacing: 1px;
         color: ${greyDark};

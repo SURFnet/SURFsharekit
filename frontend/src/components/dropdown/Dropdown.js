@@ -2,10 +2,7 @@ import React, {useEffect, useState} from "react";
 import './dropdown.scss'
 import Select, {components} from 'react-select'
 import Constants from '../../sass/theme/_constants.scss'
-import {faChevronDown} from "@fortawesome/free-solid-svg-icons";
-import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {useTranslation} from "react-i18next";
-import CopyrightIcon from '../../resources/icons/ic-copyright.svg'
 import ChevronDownBlackIcon from '../../resources/icons/ic-chevron-down-black.svg'
 import OpenAccessIcon from '../../resources/icons/ic-open-access.png'
 import RestrictedAccessIcon from '../../resources/icons/ic-restricted-access.png'
@@ -51,7 +48,6 @@ function Dropdown(props) {
     const [defaultOption, setDefaultOption] = useState(selectedOption);
     const [selectedOptionValue, setSelectedOptionValue] = useState(selectedOption ? selectedOption.value : null)
     const borderColor = props.borderColor ?? Constants.inputBorderColor;
-    const currentSelection = getSelectedOption() || defaultOption;
 
     const style = {
         control: (base, state) => ({
@@ -135,10 +131,13 @@ function Dropdown(props) {
     };
 
     const Control = ({children, ...props}) => {
+        const currentSelection = getSelectedOption(options) || defaultOption
+            || (options && options.length > 0 ? options[0] : null);
+        
         return (
             <components.Control {...props}>
                 <FlexContainer>
-                    { currentSelection && currentSelection.icon !== null &&
+                    { currentSelection && currentSelection.icon &&
                         <div>
                             <img src={IconComponent(currentSelection.icon)}/>
                             <Divider />
@@ -249,7 +248,7 @@ function Dropdown(props) {
             <Select
                 key={defaultOption}
                 isDisabled={props.readonly}
-                className={"surf-dropdown" + ((props.readonly) ? " readonly" : "") + ((props.isSearchable) ? " searchable" : "")}
+                className={"surf-dropdown" + ((props.readonly) ? " readonly" : "") + ((props.isSearchable !== false) ? " searchable" : "")}
                 classNamePrefix="surf-select"
                 components={{
                     ...(isRightOfUseDropdown ? { Control } : {}),

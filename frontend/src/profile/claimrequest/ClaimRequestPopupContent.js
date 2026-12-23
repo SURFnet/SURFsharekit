@@ -70,7 +70,6 @@ function ClaimRequestPopupContent(props) {
                                        register={register}
                                        setValue={setValue}
                                        defaultValue={profileData && profileData.length === 1 ? RealList() : []}
-                                       tooltip={t("profile.claim_popup_tooltip")}
                             />
                         </FormFieldContainer>
                     </Form>

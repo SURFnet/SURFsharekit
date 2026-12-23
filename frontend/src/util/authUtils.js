@@ -17,6 +17,8 @@ function Logout() {
     const [userRoles, setUserRoles] = useAppStorageState(StorageKey.USER_ROLES);
     const [userInstitute, setUserInstitute] = useAppStorageState(StorageKey.USER_INSTITUTE);
     const [user, setUser] = useAppStorageState(StorageKey.USER);
+    const [personConfigId, setPersonConfigId] = useAppStorageState(StorageKey.PERSON_CONFIG_ID);
+    const [languageLocale, setLanguageLocale] = useAppStorageState(StorageKey.LANGUAGE_LOCALE);
 
     useEffect(() => {
         const clearUserState = () => {
@@ -31,6 +33,8 @@ function Logout() {
             setCanViewProjects(null);
             setCanViewReports(null);
             setCanViewBin(null);
+            setPersonConfigId(null);
+            setLanguageLocale(null);
             navigate('/login', {replace: true});
         };
 
@@ -55,7 +59,8 @@ export function logoutUser(setters, navigate) {
     const {
         setUser, setUserInstitute, setUserRoles, setUserPermissions,
         setCanViewTemplates, setCanViewOrganisations, setCanViewPublications,
-        setCanViewProfiles, setCanViewProjects, setCanViewReports, setCanViewBin
+        setCanViewProfiles, setCanViewProjects, setCanViewReports, setCanViewBin,
+        setPersonConfigId, setLanguageLocale
     } = setters;
 
     const clearUserState = () => {
@@ -70,6 +75,8 @@ export function logoutUser(setters, navigate) {
         setCanViewProjects(null);
         setCanViewReports(null);
         setCanViewBin(null);
+        setPersonConfigId(null);
+        setLanguageLocale(null);
         navigate('/login', {replace: true});
     };
 

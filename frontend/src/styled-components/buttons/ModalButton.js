@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import styled from "styled-components";
 import {useOutsideElementClicked} from "../../util/hooks/useOutsideElementClicked";
 import {useInsideElementClicked} from "../../util/hooks/useInsideElementClicked";
@@ -45,11 +45,17 @@ function ModalButton(props) {
         setOutsideElementClickedDisabled(false)
     }, modalRef);
 
-    useEffect(() => {
-        if (modalRef.current) {
-            setModalTranslationY(modalRef.current.clientHeight)
-        }
-    }, [modalRef.current])
+    useLayoutEffect(() => {
+        const modalElement = modalRef.current
+        if (!modalElement) return
+
+        const measure = () => setModalTranslationY(modalElement.clientHeight)
+        measure()
+
+        const resizeObserver = new ResizeObserver(measure)
+        resizeObserver.observe(modalElement)
+        return () => resizeObserver.disconnect()
+    }, [isModalVisible])
 
     useInsideElementClicked(() => {
         if(isModalVisible) {

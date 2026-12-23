@@ -4,6 +4,17 @@
 @import "../../sass/utils/mixins";
 @import "../../sass/mediaquery/mediaquery";
 
+.manage-in-sram-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .element-tooltip {
+        display: flex;
+        align-items: center;
+    }
+}
+
 .persons-table {
     height: 300px;
     margin-top: 20px;

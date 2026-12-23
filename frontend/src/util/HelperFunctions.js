@@ -3,6 +3,11 @@ import Api from "./api/Api";
 
 export class HelperFunctions {
 
+    // e.g. "Hogeschool Utrecht (extern)" for the institutes where a person is only an external
+    static markExternInstitutes(instituteTitles, externInstitutes, t) {
+        return instituteTitles.map(title => externInstitutes?.includes(title) ? `${title} (${t('person.extern')})` : title)
+    }
+
     static debounce(func, wait = 500, immediate = false) {
         let timeout;
         return function () {

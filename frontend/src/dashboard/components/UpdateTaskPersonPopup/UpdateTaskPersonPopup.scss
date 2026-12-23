@@ -1,0 +1,135 @@
+@import "../../../sass/theme/mixins";
+
+.swal2-container.update-task-person-container {
+  overflow-y: hidden !important;
+}
+
+.update-task-person {
+  width: 700px;
+
+  .update-task-person-header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px 40px;
+    border-bottom: 1px solid $grayDark;
+
+    p {
+      margin: 0;
+      line-height: 1;
+    }
+  }
+
+  .update-task-person-content {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    padding: 20px 40px;
+  }
+
+  .update-task-person-search {
+    width: 100%;
+
+    .update-task-person-search-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      width: 100%;
+      padding: 8px 12px;
+
+      background-color: $cultured;
+      border: 1px solid $input-border-color;
+      border-radius: 14px;
+
+      svg {
+        color: $space-cadet-light;
+        flex-shrink: 0;
+        opacity: 0.7;
+      }
+
+      input {
+        width: 100%;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 14px;
+        opacity: 0.8;
+      }
+
+      &:focus-within {
+        border-color: $space-cadet-light;
+      }
+    }
+  }
+
+  .update-task-person-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 360px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    margin: 0;
+    padding: 4px;
+    border: 0;
+
+    &.loading {
+      align-items: center;
+      justify-content: center;
+    }
+
+    .update-task-person-list-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 8px;
+      transition: background-color 0.2s ease;
+
+      &.selected {
+        background-color: rgba($majorelle, 0.08);
+      }
+
+      input[type="radio"] {
+        position: absolute;
+        top: 50%;
+        left: 8px;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        transform: translateY(-50%);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .update-task-person-radio {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        border: 1px solid $input-border-color;
+        border-radius: 50%;
+        background-color: $cultured;
+        transition: border 0.2s ease;
+      }
+
+      input[type="radio"]:checked + .update-task-person-radio {
+        border: 5px solid $majorelle;
+      }
+
+      input[type="radio"]:focus-visible + .update-task-person-radio {
+        outline: 2px solid $space-cadet-light;
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .update-task-person-button-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

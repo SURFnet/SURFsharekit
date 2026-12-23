@@ -150,19 +150,24 @@ export default function Onboarding(props) {
         return <Navigate to={'login?redirect=login'}/>
     }
 
-    const isMemberStudent = memberData.position === "student";
-
+    // Only logging in via an organisation makes someone a member; without that (eduID or only extern) steps 2 and 3 are skipped
+    const isInstituteMember = isMemberOfInstitute(memberData);
+    const startStepIndex = 3;
     let totalSteps = 4;
-    let totalStepsVisible = 2;
+    let totalStepsVisible = isInstituteMember ? 2 : 1;
     let formSteps = (
         <div className='onboarding-steps flex-row form-step-list'>
             <FormStep active={currentStepIndex === 0}
                       number={1}
                       title={t('onboarding.profile_step.title')}/>
-            <div className='form-step-divider'/>
-            <FormStep active={currentStepIndex === 1}
-                      number={2}
-                      title={t('onboarding.institute_step.title')}/>
+            {isInstituteMember && (
+                <>
+                    <div className='form-step-divider'/>
+                    <FormStep active={currentStepIndex === 1}
+                              number={2}
+                              title={t('onboarding.institute_step.title')}/>
+                </>
+            )}
         </div>
     )
 
@@ -185,7 +190,7 @@ export default function Onboarding(props) {
                 submitButtonRef={profileFormSubmitButtonRef}
                 savedProfile={(profileFormData) => {
                     //Form values validated, proceed to next step
-                    setCurrentStepIndex(currentStepIndex + 1);
+                    setCurrentStepIndex(isInstituteMember ? currentStepIndex + 1 : startStepIndex);
                     setCurrentProfileFormData(profileFormData)
                 }}
             />
@@ -194,6 +199,7 @@ export default function Onboarding(props) {
         const startStepContent = (
             <StartStepContent
                 memberData={memberData}
+                isInstituteMember={isInstituteMember}
                 selectedInstitutes={selectedInstitutes}
                 profileFormData={currentProfileFormData}
                 navigate={navigate}
@@ -210,21 +216,12 @@ export default function Onboarding(props) {
             />
         )
 
-        const studentSteps = [
+        const steps = [
             profileStepContent,
             instituteStepContent,
             suggestionStepContent,
             startStepContent,
         ];
-
-        const memberSteps = [
-            profileStepContent,
-            instituteStepContent,
-            suggestionStepContent,
-            startStepContent,
-        ];
-
-        const steps = isMemberStudent ? studentSteps : memberSteps;
 
         return steps[currentStepIndex];
     }
@@ -300,12 +297,21 @@ export default function Onboarding(props) {
     )
 }
 
+function isMemberOfInstitute(memberData) {
+    return (memberData?.memberInstitutes?.length ?? 0) > 0;
+}
+
+// The organisation the person logged in with: membership comes from the login, so it is shown but can't be removed or chosen
+function isLoginInstitute(memberData, institute) {
+    return (memberData?.memberInstitutes ?? []).some(memberInstitute => memberInstitute.id === institute?.id);
+}
+
 function getDefaultInstituteFromMemberData(memberData) {
-    const rootInstituteSummary = memberData?.rootInstitutesSummary?.[0];
-    if (rootInstituteSummary?.id && rootInstituteSummary?.title) {
+    const memberInstitute = memberData?.memberInstitutes?.[0];
+    if (memberInstitute?.id && memberInstitute?.title) {
         return {
-            id: rootInstituteSummary.id,
-            title: rootInstituteSummary.title
+            id: memberInstitute.id,
+            title: memberInstitute.title
         }
     }
     return null;
@@ -319,6 +325,9 @@ export function InstituteStepContent(props) {
     const debouncedQueryChange = HelperFunctions.debounce(setCurrentQuery)
 
     const removeInstitute = (instituteToRemove) => {
+        if (isLoginInstitute(props.memberData, instituteToRemove)) {
+            return;
+        }
         const updatedInstitutes = props.selectedInstitutes.filter(institute => institute.id !== instituteToRemove.id);
         props.setSelectedInstitutes(updatedInstitutes);
     };
@@ -337,6 +346,7 @@ export function InstituteStepContent(props) {
                         key={institute.id}
                         institute={institute}
                         selectedInstitutes={props.selectedInstitutes}
+                        isLocked={isLoginInstitute(props.memberData, institute)}
                         onRemoveInstitute={removeInstitute}
                     />
                 ))}
@@ -370,16 +380,21 @@ export function InstituteStepContent(props) {
     }
 
     function searchInstitutes(searchQuery = "", memberData = null) {
+        // Without a student or employee role, or an organisation the person logged in with, there is nothing to choose
+        if ((!memberData?.isStudent && !memberData?.isStaffOrEmployee) || !isMemberOfInstitute(memberData)) {
+            setIsLoading(false)
+            setInstitutes([])
+            return
+        }
+
         setIsLoading(true)
 
-        let levels = 'discipline';
-        if (memberData && memberData.position !== 'student') {
-            levels = 'lectorate,department,discipline'
-        }
+        const levels = memberData.isStaffOrEmployee ? 'lectorate,department,discipline' : 'discipline';
 
         const config = {
             params: {
                 'filter[level]': levels,
+                'filter[scope]': memberData.memberInstitutes.map(institute => institute.id).join(','),
                 'filter[isRemoved]': 0,
                 'page[number]': 1,
                 'page[size]': 50,
@@ -436,11 +451,11 @@ export function SelectedInstitute(props) {
     return (
         <StyledSelectedInstitute>
             <InstituteTitle>{props.institute?.title ?? ""}</InstituteTitle>
-            <InstituteButton className={"selected-institute-icon"} onClick={() => {
+            {!props.isLocked && <InstituteButton className={"selected-institute-icon"} onClick={() => {
                 props.onRemoveInstitute(props.institute);
             }}>
                 <FontAwesomeIcon icon={faTimes}/>
-            </InstituteButton>
+            </InstituteButton>}
         </StyledSelectedInstitute>
     )
 }
@@ -536,7 +551,7 @@ export function ProfileStepContent(props) {
                                    type={"dropdown"}
                                    label={t("onboarding.profile_step.position")}
                                    isRequired={true}
-                                   readonly={props.memberData.position === 'student'}
+                                   readonly={!!props.memberData.position && props.memberData.isStudent}
                                    error={errors["position"]}
                                    name={"position"}
                                    register={register}
@@ -590,7 +605,6 @@ export function ProfileStepContent(props) {
 export function StartStepContent(props) {
     const {t} = useTranslation();
     const navigate = props.navigate
-    const personIsStudent = (props.memberData.position === 'student' || props.profileFormData?.position === 'student' || props.memberData.conextRoles === 'student')
 
     return (
         <div className={"start-step-content"}>
@@ -598,6 +612,11 @@ export function StartStepContent(props) {
             <div className={"start-text"}>
                 {t("onboarding.start_step.text")}
             </div>
+            {!props.isInstituteMember && (
+                <div className={"start-text"}>
+                    {t("onboarding.start_step.no_institute_member")}
+                </div>
+            )}
             <ButtonText className={"save-button"}
                         text={t("onboarding.start_step.start")}
                         buttonType={"callToAction"}
@@ -630,9 +649,13 @@ export function StartStepContent(props) {
             }
         };
 
-        // Only students need disciplines; persist all selected institute ids
-        if (props.selectedInstitutes && props.selectedInstitutes.length > 0 && personIsStudent) {
-            patchData.data.attributes["disciplines"] = props.selectedInstitutes.map(institute => institute.id);
+        // The backend adds students and staff to the student or staff group of each chosen onderdeel, based on the role
+        const hasRole = props.memberData.isStudent || props.memberData.isStaffOrEmployee;
+        const disciplines = (props.selectedInstitutes ?? [])
+            .filter(institute => !isLoginInstitute(props.memberData, institute))
+            .map(institute => institute.id);
+        if (props.isInstituteMember && hasRole && disciplines.length > 0) {
+            patchData.data.attributes["disciplines"] = disciplines;
         }
 
         function onSuccess(responseData) {

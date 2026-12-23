@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useState} from "react";
+import React, {useEffect, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {Icon, TaskHeaderIcon} from "../../dashboard/Dashboard";
 import styled from "styled-components";
@@ -20,20 +20,16 @@ import {
 import CircleChart from "../../components/charts/circle-chart/CircleChart";
 import IconShare from "../../../src/resources/icons/ic-share.svg"
 import {ExpandableList} from "../../organisation/ExpandableList";
-import {useForm} from "react-hook-form";
-import {Form, FormField, Label} from "../../components/field/FormField";
-import {data} from '../../../src/util/api/mock';
-import {GlobalPageMethods} from "../../components/page/Page";
+import {FormField, Label} from "../../components/field/FormField";
 import Api from "../../util/api/Api";
 import Toaster from "../../util/toaster/Toaster";
 import LoadingIndicator from "../../components/loadingindicator/LoadingIndicator";
-import DatePicker from "../../components/field/datepicker/DatePicker";
 import AppStorage, {StorageKey} from "../../util/AppStorage";
 import {getMember} from "../../organisation/OrganisationExpandableList";
 import {HelperFunctions} from "../../util/HelperFunctions";
-import {useNavigate} from "react-router-dom";
 import ReportsDatePicker from "./reportsDatepicker/ReportsDatepicker";
 import {useNavigation} from "../../providers/NavigationProvider";
+import FlexibleDateRangePicker from "../../components/flexibledatepicker/FlexibleDateRangePicker";
 
 function ReportsDashboard() {
     const [memberInstitutes, setMemberInstitutes] = useState([])
@@ -107,14 +103,10 @@ function ReportsDashboard() {
                     getInstituteDataSummary(instituteData, null, null)
                 }}
                 institutes={memberInstitutes}
-                setFieldValues={(type, value) => {
-                    if (type === 'dateFrom') {
-                        setDateFrom(value);
-                        getInstituteDataSummary(selectedOption.id, value, dateUntil);
-                    } else if (type === 'dateUntil') {
-                        setDateUntil(value);
-                        getInstituteDataSummary(selectedOption.id, dateFrom, value);
-                    }
+                setFieldValues={({ dateFrom: newFrom, dateUntil: newUntil }) => {
+                    setDateFrom(newFrom);
+                    setDateUntil(newUntil);
+                    getInstituteDataSummary(selectedOption.id, newFrom, newUntil);
                 }}
                 dateUntil={dateUntil}
                 dateFrom={dateFrom}
@@ -212,25 +204,11 @@ const ReportsHeader = ({...props}) => {
                 </ColumnFlex>
 
                 <ColumnFlex>
-                    <Label className={"add-margin"} text={t("report.filters.from")} />
-                    <ReportsDatePicker
-                        key={"dateFrom"}
-                        isRequired={false}
-                        type={"datepicker"}
-                        name={"dateFrom"}
-                        defaultValue={props.dateFrom ?? null}
-                        onChange={(value) => props.setFieldValues('dateFrom', value)}
-                    />
-                </ColumnFlex>
-                <ColumnFlex>
-                    <Label className={"add-margin"} text={t("report.filters.until")} />
-                    <ReportsDatePicker
-                        key={"dateUntil"}
-                        isRequired={false}
-                        type={"datepicker"}
-                        name={"dateUntil"}
-                        defaultValue={props.dateUntil ?? null}
-                        onChange={(value) => props.setFieldValues('dateUntil', value)}
+                    <Label text={t("datepicker.date_range")} />
+                    <FlexibleDateRangePicker
+                        dateFrom={props.dateFrom}
+                        dateUntil={props.dateUntil}
+                        onChange={props.setFieldValues}
                     />
                 </ColumnFlex>
             </HeaderFilters>
@@ -478,17 +456,17 @@ const ReportsDownloads = ({...props}) => {
                             <span>{t("report.total")}</span>
                         </RightSide>
                     </TableHeaders>
-                    {props.data?.downloadsPerChannel
-                        .sort((a, b) => a.channel.localeCompare(b.channel))
+                    {[...props.data.downloadsPerChannel]
+                        .sort((a, b) => String(a.channel ?? "").localeCompare(String(b.channel ?? "")))
                         .map(({ channel, total, download, link }) => {
 
                         const formatNumber = (num) => new Intl.NumberFormat('de-DE').format(num);
 
                         return (
-                            <TableRow key={channel}>
+                            <TableRow key={channel ?? "unknown"}>
                                 <LeftSide>
                                     <img src={IconShare} alt={`Icon for ${channel}`} />
-                                    <span>{channel === "unknown" ? t("report.unknown") : channel}</span>
+                                    <span>{(!channel || channel === "unknown") ? t("report.unknown") : channel}</span>
                                 </LeftSide>
                                 <RightSide>
                                     <span>{formatNumber(download)}</span>

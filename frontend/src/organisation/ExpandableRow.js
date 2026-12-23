@@ -9,10 +9,10 @@ import Api from "../util/api/Api";
 import {OrganisationStatusLabel} from "./OrganisationStatusLabel";
 import {GlobalPageMethods} from "../components/page/Page";
 import AddOrganisationLayerPopup from "./addorganisationlayerpopup/AddOrganisationLayerPopup";
-import {useNavigate} from "react-router-dom";
 import VerificationPopup from "../verification/VerificationPopup";
 import styled from "styled-components";
 import {useNavigation} from "../providers/NavigationProvider";
+import {CoeLabel} from "./CoeLabel";
 
 const ReportsData = styled.div`
     display: flex;
@@ -25,7 +25,6 @@ const ReportsData = styled.div`
         font-size: 12px;
         width: 80px;
     }
-    
 `
 export function ExpandableRow(props) {
     const {t} = useTranslation()
@@ -170,6 +169,7 @@ export function ExpandableRow(props) {
                     </ReportsData>
                     :
                     <div className={"right-row-section"}>
+                        { institute.type === "CentreOfExpertise" && <CoeLabel />}
                         <OrganisationStatusLabel level={institute.level} partOfConsortium={partOfConsortium}/>
                         <div className={"row-actions " + (partOfConsortium && 'hidden')}>
                             <FontAwesomeIcon icon={isRemoved ? faToggleOff : faToggleOn}

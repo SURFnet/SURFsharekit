@@ -25,6 +25,7 @@ export default MemberPositionOptionsHelper;
 export const roleKeyToTranslationKey = {
     "role-lecturer": "profile.profile_function_options.role_lecturer",
     "teacher": "profile.profile_function_options.teacher",
+    "teacher-researcher": "profile.profile_function_options.teacher_researcher",
     "researcher": "profile.profile_function_options.researcher",
     "student": "profile.profile_function_options.student",
     "staff-employee": "profile.profile_function_options.staff_employee",

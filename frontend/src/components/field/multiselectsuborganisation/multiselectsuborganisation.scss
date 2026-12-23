@@ -47,6 +47,20 @@
         }
     }
 
+    &.permission-disabled {
+        .surf-multi-select-suborganisation {
+            .surf-multi-select__control {
+                background-color: $pageGray !important;
+                pointer-events: none;
+                cursor: default;
+
+                .surf-multi-select__placeholder {
+                    color: $grayDark;
+                }
+            }
+        }
+    }
+
     .surf-multi-select-suborganisation {
         .surf-multi-select__control {
             @include rounded-background-pointy-upper-left($background-color);

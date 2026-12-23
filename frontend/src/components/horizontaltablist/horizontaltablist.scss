@@ -9,11 +9,17 @@
     .horizontal-tab {
         display: flex;
         flex-direction: column;
+        justify-content: end;
         align-items: center;
         cursor: pointer;
 
         &.with-margin {
             margin-left: 20px;
+        }
+
+        &.disabled {
+            cursor: not-allowed;
+            opacity: 0.4;
         }
 
         .tab-title {
@@ -41,5 +47,22 @@
                 background-color: $text-color-active;
             }
         }
+
+        .tab-count {
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 5px;
+            border-radius: 99%;
+            background-color: $majorelle;
+            color: white;
+            font-size: 9px;
+        }
     }
+}
+
+.horizontal-tab-content {
+    margin-top: 20px;
 }

@@ -30,6 +30,11 @@ export class UserPermissions {
         return canCreateRepoItemTemp;
     }
 
+    // Student and Default Member lack FRONTEND_VIEW_PUBLICATIONS too, so externs are recognised by role: every role is Extern.
+    static isOnlyExtern(userRoles) {
+        return userRoles?.length > 0 && userRoles.every(role => role === 'Extern');
+    }
+
     static canCreateMember(permissions) {
         return true
     }

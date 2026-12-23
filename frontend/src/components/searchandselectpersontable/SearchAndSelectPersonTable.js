@@ -121,7 +121,7 @@ function SearchAndSelectPersonTable(props) {
                 className: 'person-row-institute',
                 disableLink: true,
                 Cell: (tableInfo) => {
-                    return <div>{tableInfo.cell.value.reduce((total, cv) => total + (total === '' ? '' : ', ') + cv, '')}</div>
+                    return <div>{HelperFunctions.markExternInstitutes(tableInfo.cell.value, tableInfo.row.original.externInstitutes, t).join(', ')}</div>
                 },
                 style: {
                     width: "25%"
@@ -281,7 +281,7 @@ function SearchAndSelectPersonTable(props) {
 
         const config = {
             params: {
-                'fields[personSummaries]': 'name,position,rootInstitutesSummary,institutes,hasLoggedIn',
+                'fields[personSummaries]': 'name,position,rootInstitutesSummary,institutes,externInstitutes,hasLoggedIn',
                 'filter[search]': query,
                 'filter[isRemoved]': false,
                 'page[size]': '20',

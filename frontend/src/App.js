@@ -1,5 +1,5 @@
 import React, {useEffect} from 'react';
-import {createBrowserRouter, RouterProvider, Outlet} from "react-router-dom";
+import {createBrowserRouter, RouterProvider, Outlet, Navigate} from "react-router-dom";
 import "./sass/main.scss";
 import Dashboard from "./dashboard/Dashboard";
 import Login from "./login/Login";
@@ -30,6 +30,16 @@ import ForbiddenFile from "./errorpages/ForbiddenFile";
 import TextPage from "./components/textpage/TextPage";
 import Archive from "./archive/Archive";
 import RootLayout from "./RootLayout";
+import {StorageKey, useAppStorageState} from "./util/AppStorage";
+import {UserPermissions} from "./util/UserPermissions";
+
+function RequirePublicationsAccess({children}) {
+    const [userRoles] = useAppStorageState(StorageKey.USER_ROLES);
+    if (UserPermissions.isOnlyExtern(userRoles)) {
+        return <Navigate to={"/forbidden"} replace/>;
+    }
+    return children;
+}
 
 const router = createBrowserRouter([
     {
@@ -39,8 +49,8 @@ const router = createBrowserRouter([
             { path: "", element: <Dashboard /> },
             { path: "dashboard", element: <Dashboard /> },
             { path: "login", element: <Login /> },
-            { path: "publications", element: <Publications /> },
-            { path: "publications/:id", element: <Publication />},
+            { path: "publications", element: <RequirePublicationsAccess><Publications /></RequirePublicationsAccess> },
+            { path: "publications/:id", element: <RequirePublicationsAccess><Publication /></RequirePublicationsAccess>},
             { path: "organisation", element: <Organisation /> },
             { path: "templates", element: <Templates /> },
             { path: "templates/:id", element: <EditTemplate /> },
@@ -52,7 +62,7 @@ const router = createBrowserRouter([
             { path: "profile", element: <Profile /> },
             { path: "profiles", element: <Profiles /> },
             { path: "profiles/newprofile", element: <NewProfile /> },
-            { path: "search/:searchQuery", element: <Search /> },
+            { path: "search/:searchQuery", element: <RequirePublicationsAccess><Search /></RequirePublicationsAccess> },
             { path: "forbidden", element: <Forbidden /> },
             { path: "trashcan", element: <TrashCan /> },
             { path: "onboarding", element: <Onboarding /> },

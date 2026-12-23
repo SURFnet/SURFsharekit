@@ -11,6 +11,14 @@ import AsyncSelect from "react-select/async";
 import Api from "../../../util/api/Api";
 import {SwitchField} from "../switch/Switch";
 import {useFormFieldRegistration} from "../../../util/hooks/useFormFieldRegistration";
+import {CoeLabel} from "../../../organisation/CoeLabel";
+import styled from "styled-components";
+
+const LabelContainer = styled.div`
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+`;
 
 function MultiSelectPublisher(props) {
     const {t} = useTranslation();
@@ -159,7 +167,10 @@ function MultiSelectPublisher(props) {
                         <div className={"option-title"}>{optionProps.data.optionTitle}</div>
                         <div className={"option-inactive"}>{inactiveOption}</div>
                     </div>
-                    <OrganisationStatusLabel level={optionProps.data.optionLabel} partOfConsortium={false}/>
+                    <LabelContainer>
+                        { optionProps.data.type === "CentreOfExpertise" && <CoeLabel />}
+                        <OrganisationStatusLabel level={optionProps.data.optionLabel} partOfConsortium={false}/>
+                    </LabelContainer>
                 </div>
             </components.Option>
         );
@@ -172,10 +183,11 @@ function MultiSelectPublisher(props) {
                 const summaryTitle = optionData?.summary?.title ?? optionData?.title ?? t('organisation.unknown');
                     return {
                         value: optionData.id,
-                    optionTitle: summaryTitle,
+                        type: optionData.summary.type,
+                        optionTitle: summaryTitle,
                         optionLabel: optionData.level,
                         isRemoved: optionData.isRemoved,
-                    label: summaryTitle,
+                        label: summaryTitle,
                         isFixed: false
                     }
                 })

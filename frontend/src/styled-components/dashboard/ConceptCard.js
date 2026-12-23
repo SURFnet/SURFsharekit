@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from "styled-components";
-import {greyMedium, nunitoBold, spaceCadet, spaceCadetLight, SURFShape, SURFShapeLeft} from "../../Mixins";
+import {nunitoBold, SURFShapeLeft} from "../../Mixins";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import RepoItemHelper from "../../util/RepoItemHelper";
 import {useTranslation} from "react-i18next";

@@ -13,7 +13,7 @@ function DashboardHeader(props) {
             <PurpleHeader>
                 <DashboardHeading isSideMenuCollapsed={props.isSideMenuCollapsed} className={"row with-margin"}>
                     <DashboardH1>{CurrentTime()} {props.firstName}</DashboardH1>
-                    <DashboardH2>{t("dashboard.subtitle")}</DashboardH2>
+                    {props.content && <DashboardH2>{t("dashboard.subtitle")}</DashboardH2>}
                     <Content className="content-wrapper">
                         {props.content}
                     </Content>

@@ -14,9 +14,11 @@ import {filter} from "rxjs";
 import {Checkbox} from "../../../components/Checkbox";
 import {Label} from "../../../components/field/FormField";
 import debounce from "debounce-promise";
+import {StorageKey, useAppStorageState} from "../../../util/AppStorage";
 
 function DashboardFilters(props) {
     const {i18n, t} = useTranslation();
+    const [user] = useAppStorageState(StorageKey.USER);
 
     const filterRefs = useRef([])
 
@@ -64,14 +66,34 @@ function DashboardFilters(props) {
     const getOptions = (filter) => {
         const filterOptions = props.filters[filter]?.options ?? [];
 
-
-        return filterOptions.map((option, index) => {
+        let options = filterOptions.map((option, index) => {
             const id = `${filter}-${index}`
             const value = option.value
             const label = `${(i18n.exists(option.label) ? t(option.label) : option.label)}`
 
             return { id, value, label }
         });
+
+        if (filter === 'claimedBy') {
+            // Drop self from API list — covered by "assigned to me"
+            if (user?.id) {
+                options = options.filter(option => String(option.value) !== String(user.id));
+                options.unshift({
+                    id: `${filter}-me`,
+                    value: user.id,
+                    label: t('dashboard.tasks.table.filters.claimedBy_me')
+                });
+            }
+
+            // Sentinel 'null' (not JS null — that means "filter cleared") → API EQ null
+            options.unshift({
+                id: `${filter}-unassigned`,
+                value: 'null',
+                label: t('dashboard.tasks.empty.unassigned')
+            });
+        }
+
+        return options;
     }
 
     if (props.filters == null) {
@@ -142,19 +164,23 @@ function DashboardFilters(props) {
                         }
 
                         if (props.filters[filter].type === 'dropdown') {
+                            const filterOptions = getOptions(filter)
                             return <ModalButton
                                 key={`filter-${filter}`}
                                 modalHorizontalAlignment={ index === (props.filters.length - 1) ? MODAL_ALIGNMENT.RIGHT : MODAL_ALIGNMENT.LEFT}
                                 modalVerticalAlignment={MODAL_VERTICAL_ALIGNMENT.BOTTOM}
                                 modal={
                                     <Modal>
-                                        <RadioGroup
-                                            className={'dashboard-filter-group'}
-                                            id={`dashboard-filter-group-${filter}`}
-                                            name={`dashboard-filter-${filter}`}
-                                            options={getOptions(filter)}
-                                            onChange={(value) => updateFilterState(filter, value)}
-                                        />
+                                        { filterOptions.length === 0
+                                            ? <EmptyFilterText>{ t(`dashboard.tasks.table.filters.${filter}_empty`, t('dashboard.tasks.table.filters.no_claimed_task_options')) }</EmptyFilterText>
+                                            : <RadioGroup
+                                                className={'dashboard-filter-group'}
+                                                id={`dashboard-filter-group-${filter}`}
+                                                name={`dashboard-filter-${filter}`}
+                                                options={filterOptions}
+                                                onChange={(value) => updateFilterState(filter, value)}
+                                            />
+                                        }
                                     </Modal>
                                 }
                                 button={
@@ -188,13 +214,22 @@ function DashboardFilters(props) {
 const Modal = styled.div`
     display: flex;
     flex-direction: column;
+    width: max-content;
     min-width: 196px;
+    max-width: 400px;
     gap: 5px;
     background: ${white};
     padding: 10px;
-    ${SURFShapeLeft};
     box-shadow: 0px 4px 10px rgba(45, 54, 79, 0.2);
+    ${SURFShapeLeft};
 `;
+
+const EmptyFilterText = styled.span`
+    font-size: 12px;
+    line-height: 1.4;
+    color: ${spaceCadet};
+    padding: 0 2px;
+`
 
 const DeleteAllFilters = styled.span`
     font-size: 12px;

@@ -4,7 +4,7 @@ import '../../components/field/formfield.scss'
 import {useTranslation} from "react-i18next";
 import AppStorage, {StorageKey, useAppStorageState} from "../../util/AppStorage";
 import {useForm} from "react-hook-form";
-import {FormField, Required, Tooltip} from "../../components/field/FormField";
+import {FormField, Label, Required, Tooltip} from "../../components/field/FormField";
 import {FontAwesomeIcon} from '@fortawesome/react-fontawesome'
 import {faLinkedin, faResearchgate, faXTwitter} from '@fortawesome/free-brands-svg-icons'
 import {ReactComponent as SocialMediaIconSvg} from '../../resources/icons/ic-social-icon.svg'
@@ -18,6 +18,7 @@ import styled from "styled-components";
 import {faAlignLeft, faIdCard, faShareAlt} from "@fortawesome/free-solid-svg-icons";
 import {EmailRadioButtons} from "../../components/createpersonform/CreatePersonForm";
 import {useNavigation} from "../../providers/NavigationProvider";
+import MultiSelectSuborganisation from "../../components/field/multiselectsuborganisation/MultiSelectSuborganisation";
 
 function ProfileContent(props) {
     const profileData = props.profileData ?? {}
@@ -31,10 +32,14 @@ function ProfileContent(props) {
         setValue,
         reset,
         trigger,
+        watch,
+        getValues,
         formState: { errors, dirtyFields }
     } = useForm();
     const [isEmailUnknown, setIsEmailUnknown] = useState(false);
     const [isInstituteKnown, setIsInstituteKnown] = useState(true);
+    const [canEditSelectedRoot, setCanEditSelectedRoot] = useState(false);
+    const [selectedSubInstituteIds, setSelectedSubInstituteIds] = useState([]);
     const [personConfig, setPersonConfig] = useState(!makingNewProfile ? props.profileData.config : {});
     const formSubmitButton = useRef();
     const navigate = useNavigation();
@@ -43,7 +48,7 @@ function ProfileContent(props) {
     const disableEmailChange = emailState === 'no-permission'
     const emailKnown = (emailState === 'known')
 
-    const hasGeneratedOrcid = profileData.orcidRegisterDate !== null
+    const hasGeneratedOrcid = !!(profileData.orcidRegisterDate && profileData.orcid)
 
     useEffect(() => {
         if (Object.keys(errors).length > 0) {
@@ -56,8 +61,62 @@ function ProfileContent(props) {
 
         if (!isInstituteKnown) {
             setValue('institute', null)
+            setSelectedSubInstituteIds([])
         }
     }, [isInstituteKnown]);
+
+    const watchedRootInstitute = watch("institute");
+
+    // When creating, the root organisation comes from the form; when editing, it is
+    // the person's existing (non-adjustable) root organisation.
+    const editRootInstituteId = !makingNewProfile ? (profileData.rootInstitutesSummary?.[0]?.id ?? null) : null;
+    const activeRootInstituteId = makingNewProfile ? watchedRootInstitute : editRootInstituteId;
+    // Show the editable organisational-units block on an existing profile the user may edit.
+    const showEditableSubInstitutes = props.userCanSeeOwnInstitutes && !makingNewProfile && profileData?.permissions?.canEdit === true;
+
+    // The sub-organisation multiselect is only enabled when the current user has edit
+    // permissions in the (active) root organisation. The backend computes `permissions`
+    // relative to the logged-in user, so this also grants access to site admins everywhere.
+    useEffect(() => {
+        if (!activeRootInstituteId || !isInstituteKnown) {
+            setCanEditSelectedRoot(false);
+            setSelectedSubInstituteIds([]);
+            return;
+        }
+
+        const config = {
+            params: {
+                'fields[institutes]': 'permissions'
+            }
+        };
+
+        Api.jsonApiGet('institutes/' + activeRootInstituteId, () => {},
+            (response) => {
+                const perms = response.data?.permissions;
+                // De frontend checkt nu op beide vlaggen
+                const hasPermission = perms?.canEdit === true && perms?.canChangeSubOrganisation === true;
+                setCanEditSelectedRoot(hasPermission);
+            },
+            () => setCanEditSelectedRoot(false),
+            (error) => {
+                setCanEditSelectedRoot(false);
+                if (error && error.response && error.response.status === 401) {
+                    navigate('/login?redirect=' + window.location.pathname);
+                }
+            },
+            config);
+    }, [activeRootInstituteId, isInstituteKnown]);
+
+    function handleSubInstituteChange(values) {
+        if (values && values.length > 0) {
+            const ids = values.map(v => {
+                try { return JSON.parse(v).id; } catch { return null; }
+            }).filter(Boolean);
+            setSelectedSubInstituteIds(ids);
+        } else {
+            setSelectedSubInstituteIds([]);
+        }
+    }
 
     // useDirtyNavigationCheck(dirtyFields)
 
@@ -261,7 +320,7 @@ function ProfileContent(props) {
                                            options={functionOptions}
                                            label={t("profile.profile_function")}
                                            isRequired={true}
-                                           readonly={!makingNewProfile && (profileData.permissions.canEdit !== true || profileData.position === 'student')}
+                                           readonly={!makingNewProfile && (profileData.permissions.canEdit !== true || (!!profileData.position && profileData.isStudent))}
                                            error={errors["position"]}
                                            name={"position"}
                                            register={register}
@@ -285,34 +344,46 @@ function ProfileContent(props) {
                                 />
                             </FormFieldContainerLarge>
                             
-                            { makingNewProfile && (
+                            {makingNewProfile && (
                                 <FormFieldContainerLarge className={"form-field-container"}>
-                                    <FormField key={"institute"}
-                                               type={"institute"}
-                                               label={t('profile.organisation')}
-                                               isRequired={isInstituteKnown}
-                                               inputHidden={!isInstituteKnown}
-                                               readonly={false}
-                                               error={errors["institute"]}
-                                               name={"institute"}
-                                               register={register}
-                                               setValue={setValue}
-                                               prefixElement={
-                                                   <PrefixRadioButtons className={'flex-row radio'} style={{paddingBottom: '6px'}} onChange={({target: {value}}) => {
-                                                       setIsInstituteKnown(!!parseInt(value))
-                                                   }}>
-                                                       <input type='radio' id={'instituteKnown-known'} name={'instituteKnown'} checked={isInstituteKnown} value={1}/>
-                                                       <label htmlFor={'instituteKnown-known'} style={{marginRight: '8px'}}>{t('person.instituteKnownLabel')}</label>
-                                                       <input type='radio' id={'instituteKnown-unknown'} name={'instituteKnown'} checked={!isInstituteKnown} value={0}/>
-                                                       <label htmlFor={'instituteKnown-unknown'} style={{marginRight: '8px'}}>{t('person.instituteUnknownLabel')}</label>
-                                                   </PrefixRadioButtons>
-                                               }
-                                    />
+                                            <FormField key={"institute"}
+                                                       type={"institute"}
+                                                       label={t('profile.organisation')}
+                                                       isRequired={isInstituteKnown}
+                                                       inputHidden={!isInstituteKnown}
+                                                       readonly={false}
+                                                       error={errors["institute"]}
+                                                       name={"institute"}
+                                                       register={register}
+                                                       setValue={setValue}
+                                            />
+                                </FormFieldContainerLarge>
+                            )}
+                            {makingNewProfile && (
+                                <FormFieldContainerLarge className={"form-field-container"}>
+                                    <div className={"form-field"}>
+                                        <div className={"form-row"}>
+                                            <div className={"required-indicator hidden"}/>
+                                            <div className={"form-column"}>
+                                                <Label text={t('profile.sub_organisation').toUpperCase()}/>
+                                                <MultiSelectSuborganisation
+                                                    key={"scopedInstitutes"}
+                                                    type={"institute"}
+                                                    label={t('profile.sub_organisation')}
+                                                    name={"scopedInstitutes"}
+                                                    rootOrganisationId={watchedRootInstitute}
+                                                    onChange={handleSubInstituteChange}
+                                                    setValue={setValue}
+                                                    disabled={!canEditSelectedRoot}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
                                 </FormFieldContainerLarge>
                             )}
 
                             {props.userCanSeeOwnInstitutes && (
-                                <FormFieldContainerFullWidth className={"form-field-container"}>
+                                <FormFieldContainerLarge className={"form-field-container"}>
                                     <FormField
                                         key={"rootInstitutes"}
                                         type={"tag"}
@@ -323,7 +394,48 @@ function ProfileContent(props) {
                                         options={[]}
                                         defaultValue={getRootInstituteFieldValues()}
                                     />
-                                </FormFieldContainerFullWidth>
+                                </FormFieldContainerLarge>
+                            )}
+
+                            {/* On an editable existing profile, organisational units use the same
+                                interactive block as the create form (root org stays read-only above). */}
+                            {showEditableSubInstitutes && (
+                                <FormFieldContainerLarge className={"form-field-container"}>
+                                    <div className={"form-field"}>
+                                        <div className={"form-row"}>
+                                            <div className={"required-indicator hidden"}/>
+                                            <div className={"form-column"}>
+                                                <Label text={t('profile.profile_sub_institutes')}/>
+                                                <MultiSelectSuborganisation
+                                                    key={"scopedInstitutes"}
+                                                    type={"institute"}
+                                                    label={t('profile.sub_organisation')}
+                                                    name={"scopedInstitutes"}
+                                                    rootOrganisationId={activeRootInstituteId}
+                                                    defaultValue={getSubInstituteDefaultValue()}
+                                                    onChange={handleSubInstituteChange}
+                                                    setValue={setValue}
+                                                    disabled={!canEditSelectedRoot}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </FormFieldContainerLarge>
+                            )}
+
+                            {props.userCanSeeOwnInstitutes && !makingNewProfile && !showEditableSubInstitutes && (
+                                <FormFieldContainerLarge className={"form-field-container"}>
+                                    <FormField
+                                        key={"subInstitutes"}
+                                        type={"tag"}
+                                        label={t("profile.profile_sub_institutes")}
+                                        isRequired={false}
+                                        readonly={true}
+                                        name={"subInstitutes"}
+                                        options={[]}
+                                        defaultValue={getSubInstituteFieldValues()}
+                                    />
+                                </FormFieldContainerLarge>
                             )}
                         </FormGrid>
                     </Accordion>
@@ -454,16 +566,17 @@ function ProfileContent(props) {
 
                             <FormFieldContainerLarge className={"form-field-container"}>
                                 <SocialMediaIcon icon={faResearchgate}/>
-                                <FormField key={"researchGateUrl"}
-                                           type={"text"}
-                                           label={"\u00a0"}
-                                           readonly={!makingNewProfile && profileData.permissions.canEdit !== true}
-                                           error={errors["researchGateUrl"]}
-                                           name={"researchGateUrl"}
-                                           placeholder={t("profile.profile_research_gate_placeholder")}
-                                           register={register}
-                                           setValue={setValue}
-                                           defaultValue={profileData.researchGateUrl}
+                                <FormField
+                                    key={"researchGateUrl"}
+                                    type={"text"}
+                                    label={"\u00a0"}
+                                    readonly={!makingNewProfile && profileData.permissions.canEdit !== true}
+                                    error={errors["researchGateUrl"]}
+                                    name={"researchGateUrl"}
+                                    placeholder={t("profile.profile_research_gate_placeholder")}
+                                    register={register}
+                                    setValue={setValue}
+                                    defaultValue={profileData.researchGateUrl}
                                 />
                             </FormFieldContainerLarge>
                         </FormGrid>
@@ -488,6 +601,9 @@ function ProfileContent(props) {
 
         formData['skipEmail'] = !emailKnown
         formData['disableEmailChange'] = disableEmailChange
+        // Backend expects a flat array of sub-organisation UUIDs. A new person becomes an
+        // external of their root organisation, not a member of the sub-organisations.
+        formData['scopedInstitutes'] = selectedSubInstituteIds
 
         const patchData = {
             "data": {
@@ -502,8 +618,12 @@ function ProfileContent(props) {
         function onSuccess(response) {
             reset(formData)
             const responseData = Api.dataFormatter.deserialize(response.data);
-            GlobalPageMethods.setFullScreenLoading(false)
 
+            GlobalPageMethods.setFullScreenLoading(false)
+            navigateAfterCreate(responseData)
+        }
+
+        function navigateAfterCreate(responseData) {
             if (responseData.permissions.canView) {
                 navigate('../profile/' + responseData.id, {replace: true})
             } else {
@@ -525,18 +645,48 @@ function ProfileContent(props) {
         }
     }
 
+    // NOTE: kept for reference. Memberships are now created server-side from the
+    // `scopedInstitutes` UUID array sent on the person POST, so these are not called
+    // (calling them would double-create memberships). Wire them back in if the
+    // backend contract changes to require client-side group attachment.
+    function addPersonToAllSubInstitutes(personId, subInstituteIds, onAllDone) {
+        if (!subInstituteIds || subInstituteIds.length === 0) { onAllDone(); return; }
+        let remaining = subInstituteIds.length;
+        const checkComplete = () => { if (--remaining === 0) onAllDone(); };
+        subInstituteIds.forEach(id => addPersonToSubInstitute(personId, id, checkComplete));
+    }
+
+    function addPersonToSubInstitute(personId, subInstituteId, onDone) {
+        const config = {
+            params: {
+                'filter[partOf]': subInstituteId,
+                'page[size]': 1
+            }
+        };
+        Api.jsonApiGet('groups', () => {}, (response) => {
+            const groups = response.data ?? [];
+            if (groups.length === 0) {
+                onDone();
+                return;
+            }
+            const addConfig = {
+                headers: { "Content-Type": "application/vnd.api+json" },
+                data: { data: [{ type: 'group', id: groups[0].id }] }
+            };
+            Api.post('persons/' + personId + '/groups', () => {}, onDone, onDone, onDone, addConfig);
+        }, onDone, onDone, config);
+    }
+
     function saveForm(formData) {
         saveProfile(formData, (error) => {
             GlobalPageMethods.setFullScreenLoading(false)
             Toaster.showServerError(error)
-            console.log(error);
         })
         savePersonConfig()
     }
 
     function saveProfile(formData, errorCallback = () => {}) {
         GlobalPageMethods.setFullScreenLoading(true)
-
         const config = {
             headers: {
                 "Content-Type": "application/vnd.api+json",
@@ -550,6 +700,17 @@ function ProfileContent(props) {
 
         formData['skipEmail'] = profileData.isEmailEditable
         formData['disableEmailChange'] = profileData.disableEmailChange === true ? true : disableEmailChange
+        // Only sync organisational-unit memberships when the editable block is shown;
+        // otherwise never send scopedInstitutes so a normal save can't wipe memberships.
+        // The `scopedInstitutes` array only ADDS memberships server-side, so removals
+        // (units the person had but that are no longer selected) are handled explicitly
+        // below by deleting the person from those sub-organisations' member groups.
+        const removedGroupIds = showEditableSubInstitutes ? getRemovedSubInstituteGroupIds() : [];
+        if (showEditableSubInstitutes) {
+            formData['scopedInstitutes'] = selectedSubInstituteIds
+        } else {
+            delete formData['scopedInstitutes']
+        }
 
         const patchData = {
             "data": {
@@ -566,19 +727,27 @@ function ProfileContent(props) {
 
         function onSuccess(response) {
             const responseData = Api.dataFormatter.deserialize(response.data);
-            props.setProfileData(responseData);
 
-            GlobalPageMethods.setFullScreenLoading(false)
-
-            //If user updated own profile
-            if (user.id === profileData.id) {
-                if (responseData.name !== user.name) {
-                    user.name = responseData.name;
-                    AppStorage.set(StorageKey.USER, user);
+            removePersonFromGroups(profileData.id, removedGroupIds, () => {
+                // Reflect the removed memberships locally so the UI matches the backend
+                // (the PATCH response still contains the groups we just deleted).
+                if (removedGroupIds.length > 0 && Array.isArray(responseData.groups)) {
+                    responseData.groups = responseData.groups.filter(group => !removedGroupIds.includes(group.id));
                 }
-            }
+                props.setProfileData(responseData);
 
-            reset(formData)
+                GlobalPageMethods.setFullScreenLoading(false)
+
+                //If user updated own profile
+                if (user.id === profileData.id) {
+                    if (responseData.name !== user.name) {
+                        user.name = responseData.name;
+                        AppStorage.set(StorageKey.USER, user);
+                    }
+                }
+
+                reset(formData)
+            });
         }
 
         function onServerFailure(error) {
@@ -642,6 +811,77 @@ function ProfileContent(props) {
         function onLocalFailure(error) {
             errorCallback(error)
         }
+    }
+
+    // The sub-organisations the person belongs to, derived from their group
+    // memberships. `groups[].partOf` is the institute a group belongs to; we keep
+    // only the sub-organisation levels (mirrors the multiselect's level filter).
+    function getSubInstituteFieldValues() {
+        const subInstituteLevels = ['discipline', 'lectorate', 'department'];
+        const groups = profileData.groups ?? [];
+        const seenIds = new Set();
+        const subInstitutes = [];
+
+        groups.forEach((group) => {
+            const institute = group.partOf;
+            if (institute && subInstituteLevels.includes(institute.level) && !seenIds.has(institute.id)) {
+                seenIds.add(institute.id);
+                subInstitutes.push({labelNL: institute.title, labelEN: institute.title});
+            }
+        });
+
+        return subInstitutes;
+    }
+
+    // Group ids of the sub-organisations the person currently belongs to but that are
+    // no longer selected - these memberships must be deleted server-side on save.
+    function getRemovedSubInstituteGroupIds() {
+        const subInstituteLevels = ['discipline', 'lectorate', 'department'];
+        const groups = profileData.groups ?? [];
+        const removedGroupIds = [];
+
+        groups.forEach((group) => {
+            const institute = group.partOf;
+            if (institute && subInstituteLevels.includes(institute.level) && !selectedSubInstituteIds.includes(institute.id)) {
+                removedGroupIds.push(group.id);
+            }
+        });
+
+        return removedGroupIds;
+    }
+
+    // Removes the person from the given member groups (one call per group, mirroring the
+    // add flow). Calls onAllDone once every deletion has settled.
+    function removePersonFromGroups(personId, groupIds, onAllDone) {
+        if (!groupIds || groupIds.length === 0) { onAllDone(); return; }
+        let remaining = groupIds.length;
+        const checkComplete = () => { if (--remaining === 0) onAllDone(); };
+        groupIds.forEach((groupId) => {
+            const config = {
+                headers: { "Content-Type": "application/vnd.api+json" },
+                data: { data: [{ type: 'group', id: groupId }] }
+            };
+            Api.delete('persons/' + personId + '/groups', () => {}, checkComplete, checkComplete, checkComplete, config);
+        });
+    }
+
+    // Same source as getSubInstituteFieldValues, but in the shape MultiSelectSuborganisation
+    // expects for its pre-selected defaultValue ({id, summary:{title}}).
+    function getSubInstituteDefaultValue() {
+        const subInstituteLevels = ['discipline', 'lectorate', 'department'];
+        const groups = profileData.groups ?? [];
+        const seenIds = new Set();
+        const subInstitutes = [];
+
+        groups.forEach((group) => {
+            const institute = group.partOf;
+            if (institute && subInstituteLevels.includes(institute.level) && !seenIds.has(institute.id)) {
+                seenIds.add(institute.id);
+                subInstitutes.push({id: institute.id, summary: {title: institute.title}});
+            }
+        });
+
+        return subInstitutes;
     }
 
     function getRootInstituteFieldValues() {

@@ -10,6 +10,7 @@ import Api from "../../util/api/Api";
 import {BlackButton, NextButton} from "../../styled-components/buttons/NavigationButtons";
 import LoadingSpinner from "../../resources/images/spinner.png";
 import Toaster from "../../util/toaster/Toaster";
+import LoadingIndicator from "../../components/loadingindicator/LoadingIndicator";
 
 function UpdateOrganisationPopupContent(props) {
     const {register, setValue, getValues, watch} = useForm();
@@ -101,11 +102,8 @@ function UpdateOrganisationPopupContent(props) {
             <Styled.Header>
                 <Styled.Title>{t("publication.update_organisation_popup.title")}</Styled.Title>
             </Styled.Header>
-            {rootOptions.length === 0 ? (
-                /* Show Spinner when length is 0 */
-                <div className="loading-indicator">
-                    <img src={LoadingSpinner} alt={'loading spinner'}/>
-                </div>
+            { rootOptions.length === 0 ? (
+                <LoadingIndicator />
             ) : (
                 /* Show Form when length > 0 */
                 <form>

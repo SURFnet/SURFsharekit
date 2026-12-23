@@ -45,7 +45,7 @@ function Publication(props) {
     const repoItemApiRequests = new RepoItemApiRequests();
 
     const repoItemIsDraft = repoItem?.status?.toLowerCase() === "draft"
-    const userIsRepoItemOwner = repoItem?.creator?.id === user?.id // unused for now
+    const userIsRepoItemOwner = repoItem?.owner?.id === user?.id // unused for now
     const repoItemHasNeverBeenPublished = repoItem && !repoItem.isHistoricallyPublished // unused for now
 
     useEffect(() => {
@@ -171,7 +171,7 @@ function Publication(props) {
             Toaster.showServerError(error);
         }
 
-        repoItemApiRequests.getRepoItem(params.id, onValidate, onSuccess, onLocalFailure, onServerFailure, ['relatedTo.lastEditor', 'creator', "tasks"])
+        repoItemApiRequests.getRepoItem(params.id, onValidate, onSuccess, onLocalFailure, onServerFailure, ['relatedTo.lastEditor', 'creator', 'owner', 'tasks', 'recoverTasks'])
     }
 }
 

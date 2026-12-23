@@ -95,10 +95,40 @@
       }
     }
 
-    &.rmdp-today {
+    // Today gets a navy ring so it isn't confused with a selected (filled purple) day.
+    &.rmdp-today:not(.rmdp-selected):not(.rmdp-range):not(.rmdp-range-hover) {
       span {
-        background-color: $maximum-yellow !important;
+        background-color: transparent !important;
+        box-shadow: inset 0 0 0 2px $space-cadet !important;
+        color: $space-cadet !important;
+        font-weight: 700;
       }
+    }
+
+    &.rmdp-range,
+    &.rmdp-range-hover {
+      box-shadow: none !important;
+      background-color: transparent !important;
+
+      span {
+        background-color: $majorelle-super-light !important;
+        color: $space-cadet !important;
+        border-radius: 0 !important;
+      }
+
+      &.start span,
+      &.end span {
+        background-color: $majorelle !important;
+        color: white !important;
+        border-radius: 8px 2px 8px 8px !important;
+      }
+    }
+
+    // The first clicked day while waiting for the end date.
+    .rmdp-range-pending &.rmdp-range span {
+      background-color: $majorelle !important;
+      color: white !important;
+      border-radius: 8px 2px 8px 8px !important;
     }
 
     &:hover {
@@ -107,6 +137,53 @@
         color: $space-cadet !important;
       }
     }
+
+  }
+
+  .rmdp-ym {
+    height: auto !important;
+
+    .rmdp-day {
+      margin: 0 !important;
+      height: 44px;
+
+      span {
+        border-radius: 8px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        padding: 0 !important;
+      }
+
+      &.rmdp-range span,
+      &.rmdp-range.start span,
+      &.rmdp-range.end span {
+        border-radius: 8px !important;
+      }
+    }
+  }
+
+  // In year/month ("full-year") mode rmdp lays the cells out as three
+  // column wrappers relying on `height: 25%` + `margin: auto`, which staggers
+  // the first column. Force each column to stack uniformly from the top.
+  .rmdp-day-picker.rmdp-full-year {
+    align-items: start;
+
+    > div {
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+    }
+  }
+
+  // rmdp forces a fixed 240px height on the year/month-only pickers, which
+  // leaves a big empty gap below the compact grid. Let it size to content.
+  // rmdp's fixed 240px width leaves long month names (bold "december") touching the cell edges.
+  .rmdp-year-picker.only,
+  .rmdp-month-picker.only {
+    height: auto !important;
+    width: 300px !important;
   }
 }
 

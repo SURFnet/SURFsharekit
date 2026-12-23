@@ -3,9 +3,9 @@ import React, {useEffect, useState} from "react";
 import './persontablewithsearch.scss'
 import '../field/formfield.scss'
 import StatusIcon from "../statusicon/StatusIcon";
-import {ReactComponent as IconClaimPerson } from "../../resources/icons/claim-person-icon.svg";
+import {ReactComponent as IconClaimPerson} from "../../resources/icons/claim-person-icon.svg";
 import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
-import {faEdit, faPlus, faTrash, faExclamationCircle} from "@fortawesome/free-solid-svg-icons";
+import {faArrowUpRightFromSquare, faEdit, faPlus, faTrash} from "@fortawesome/free-solid-svg-icons";
 import IconButtonText from "../buttons/iconbuttontext/IconButtonText";
 import {HelperFunctions} from "../../util/HelperFunctions";
 import {ReactTableSearchInput} from "../reacttable/filterrow/ReacTableFilterItems";
@@ -20,6 +20,9 @@ import {roleKeyToTranslationKey} from "../../util/MemberPositionOptionsHelper";
 import {ReactTableHelper} from "../../util/ReactTableHelper";
 import ClaimRequestPopup from "../../profile/claimrequest/ClaimRequestPopup";
 import {useNavigation} from "../../providers/NavigationProvider";
+import {faInfoCircle} from "@fortawesome/free-solid-svg-icons/faInfoCircle";
+import {Tooltip} from "../field/FormField";
+import Markdown from "react-markdown";
 
 function PersonTableWithSearch(props) {
     const sortOrder = props.sortOrder
@@ -104,7 +107,7 @@ function PersonTableWithSearch(props) {
                     className: 'person-row-groups',
                     Cell: (tableInfo) => {
                         const rootInstitutes = tableInfo.row.original.rootInstitutesSummary.map(rootInstitute => rootInstitute.title)
-                        return <div>{ReactTableHelper.concatenateCellValue(rootInstitutes)}</div>
+                        return <div>{ReactTableHelper.concatenateCellValue(HelperFunctions.markExternInstitutes(rootInstitutes, tableInfo.row.original.externInstitutes, t))}</div>
                     },
                     style: {
                         width: "30%"
@@ -161,35 +164,44 @@ function PersonTableWithSearch(props) {
                     Cell: (tableInfo) => {
                         const permissions = tableInfo.cell.value
                         const canEdit = (permissions.canEdit)
-                        const canDelete = (permissions.canEdit && props.canEdit && tableInfo.row.original.groupCount > 1)
-                        return <div className={"flex-row"}>
+                        const canDelete = (permissions.canEdit && props.canEdit && tableInfo.row.original.groupCount > 1 && !props.isConsortium)
+                        const showDelete = (props.showDelete && !props.isConsortium)
+                        return <div className={"flex-row gap-4"}>
                             {props.claimIconEnabled &&
-                                <IconClaimPerson
-                                    title={t("profile.claim_popup.tooltip")}
-                                    onClick={(e) => {
-                                        e.stopPropagation()
-                                        const person = tableInfo.row.original.id
-                                        const personInstitutes = tableInfo.row.original.rootInstitutesSummary
-                                        ClaimRequestPopup.show(person, personInstitutes)
-                                    }}
+                                <Tooltip width={"100%"} text={t("profile.button_claim")} position={"bottom"}
+                                     element={ <IconClaimPerson
+                                        onClick={(e) => {
+                                            e.stopPropagation()
+                                            const person = tableInfo.row.original.id
+                                            const personInstitutes = tableInfo.row.original.rootInstitutesSummary
+                                            ClaimRequestPopup.show(person, personInstitutes)
+                                        }}
+                                     />}
                                 />
                             }
-                            {showDelete && <FontAwesomeIcon icon={faTrash}
-                                             className={`icon-trash${(canDelete) ? "" : " disabled"}`}
-                                             onClick={(e) => {
-                                                 e.stopPropagation()
-                                                 if (canDelete) {
-                                                     props.onDeletePerson(tableInfo.row.original)
-                                                 }
-                                             }}/>}
-                            <FontAwesomeIcon icon={faEdit}
-                                             className={`icon-trash${(canEdit) ? "" : " disabled"}`}
-                                             onClick={(e) => {
-                                                 e.stopPropagation()
-                                                 if (canEdit) {
-                                                     navigate('../profile/' + tableInfo.row.original.id)
-                                                 }
-                                             }}/>
+                            {showDelete && <FontAwesomeIcon
+                                icon={faTrash}
+                                className={`icon-trash${(canDelete) ? "" : " disabled"}`}
+                                onClick={(e) => {
+                                    e.stopPropagation()
+                                    if (canDelete) {
+                                        props.onDeletePerson(tableInfo.row.original)
+                                    }
+                                }
+                            }/>}
+
+                            <Tooltip text={t("profile.button_edit")} width={"100%"} position={"bottom"}
+                                 element={<FontAwesomeIcon
+                                    icon={faEdit}
+                                    className={`${(canEdit) ? "" : "disabled"}`}
+                                    onClick={(e) => {
+                                        e.stopPropagation()
+                                        if (canEdit) {
+                                            navigate('../profile/' + tableInfo.row.original.id)
+                                        }
+                                    }
+                                    }/>}
+                            />
                         </div>
                     }
                 }
@@ -206,6 +218,10 @@ function PersonTableWithSearch(props) {
 
     const addUserElement = <IconButtonText faIcon={faPlus} buttonText={t('person.add')} onClick={() => {
         props.onCreatePerson()
+    }}/>
+
+    const manageInSramElement = <IconButtonText faIcon={faArrowUpRightFromSquare} buttonText={t('group.manage_in_sram')} onClick={() => {
+        window.open('https://sram.surf.nl/', '_blank');
     }}/>
 
 
@@ -235,7 +251,18 @@ function PersonTableWithSearch(props) {
                     </label>
                 </div>
             </div>}
-            {props.showAddElement && addUserElement}
+            {props.showAddElement && (!props.isConsortium ? addUserElement : (
+                <div className="manage-in-sram-row">
+                    {manageInSramElement}
+                    <Tooltip width={"500px"} element={<FontAwesomeIcon icon={faInfoCircle}/>} contentElement={
+                        <div className="tooltip-markdown-content">
+                            <Markdown>
+                                {t('sram.tooltipMarkdownText')}
+                            </Markdown>
+                        </div>
+                    }/>
+                </div>
+            ))}
         </div>}
         <ReactTable
             tableName={'persons-table'}

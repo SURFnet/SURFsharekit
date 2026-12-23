@@ -199,8 +199,8 @@ function SortableComponent(props) {
 const SortableList = SortableContainer(({items, onItemAction, itemToComponent, readonly}) => {
 
     return <div className='sortable-container'>
-        {(items ?? []).map((item, index) => (
-            <SortableItem key={`item-${item.id}`}
+        {(items ?? []).filter((item) => item != null).map((item, index) => (
+            <SortableItem key={`item-${item.id ?? index}`}
                           index={index}
                           value={item}
                           onItemAction={onItemAction}

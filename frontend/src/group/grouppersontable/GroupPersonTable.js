@@ -54,10 +54,12 @@ function GroupPersonTable(props) {
                 pageCount={pageCount}
                 showDelete={true}
                 canEdit={props.group && props.group.userPermissions.canEdit}
+                isConsortium={props.group.partOf.level === 'consortium'}
                 showAddElement={props.group && props.group.userPermissions.canEdit}
                 isLoading={isLoading}
                 onCreatePerson={showAddPersonToGroupPopup}
                 onDeletePerson={askRemovePersonFromGroup}
+
             />
         </div>
     )
@@ -117,7 +119,7 @@ function GroupPersonTable(props) {
         const config = {
             params: {
                 'fields[persons]': 'name,imageURL,primaryRole,primaryInstitute,hasLoggedIn,permissions,groupCount',
-                'fields[personSummaries]': 'firstName,surname,position,rootInstitutesSummary,permissions,persistentIdentifier,isni,orcid,hasLoggedIn,groupCount',
+                'fields[personSummaries]': 'firstName,surname,position,rootInstitutesSummary,externInstitutes,permissions,persistentIdentifier,isni,orcid,hasLoggedIn,groupCount',
                 'filter[group]': props.group.id,
                 'filter[search]': query,
                 'filter[isRemoved]': false,

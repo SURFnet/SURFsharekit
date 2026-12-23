@@ -47,8 +47,9 @@ import {useNavigation} from "../providers/NavigationProvider";
 import {useTranslation} from "react-i18next";
 import ValidationHelper, {VALIDATION_RESULT} from "../util/ValidationHelper";
 import VerificationPopup from "../verification/VerificationPopup";
-import {ReactComponent as IconPencil } from "../resources/icons/ic-pencil.svg";
+import { ReactComponent as IconPencil } from "../resources/icons/ic-pencil.svg";
 import UpdateOrganisationPopup from "./update-organisation-popup/UpdateOrganisationPopup";
+import UpdateOwnerPopup from "./update-publication-owner-popup/UpdateOwnerPopup";
 
 function DefaultPublicationView(props) {
     const contentRef = useRef();
@@ -82,7 +83,6 @@ function DefaultPublicationView(props) {
     const [marginTop, setMarginTop] = useState(0);
     const isProject = !!(location.state && location.state.isProject)
     const [showOnlyRequiredFields, setShowOnlyRequiredFields] = useState(0)
-    const queryParams = new URLSearchParams(location.search);
 
     const formIsDraft = props.repoItem ? props.repoItem.status.toLowerCase() === "draft" : null
     const formIsRevising = props.repoItem ? props.repoItem.status.toLowerCase() === "revising" : null
@@ -95,6 +95,10 @@ function DefaultPublicationView(props) {
 
     let repoItemSections = props.repoItem ? RepoItemHelper.getSectionsFromSteps(props.repoItem) : [];
     let hasUncompletedReviewTasks = props.repoItem && props.repoItem.tasks && props.repoItem.tasks.length > 0
+    const openRecoverTask = props.repoItem?.isRemoved ? (props.repoItem?.recoverTasks?.[0] ?? null) : null
+    // A recover task can be handled by the current user when nobody picked it up yet, or when it is assigned to them
+    const recoverTaskClaimedByOther = !!openRecoverTask?.claimedBy?.id && String(openRecoverTask.claimedBy.id) !== String(user?.id)
+    const canHandleRecoverTask = !!openRecoverTask && !recoverTaskClaimedByOther
 
     useEffect(() => {
         if (props.repoItem) {
@@ -212,6 +216,7 @@ function DefaultPublicationView(props) {
     function getPageContent() {
         const permissionCanEdit = props.repoItem.permissions.canEdit && !props.repoItem.isRemoved
         const permissionCanMoveRepoItem = props.repoItem.permissions.canMoveRepoItem && !props.repoItem.isRemoved
+        const permissionCanEditOwner = props.repoItem.permissions.canEditOwner && !props.repoItem.isRemoved
 
         return (
             <>
@@ -219,6 +224,7 @@ function DefaultPublicationView(props) {
                     <div className={"left-pane-container"}>
                         <RepoItemDetails
                             canMoveRepoItem={permissionCanMoveRepoItem}
+                            canEditOwner={permissionCanEditOwner}
                         />
                     </div>
 
@@ -243,7 +249,7 @@ function DefaultPublicationView(props) {
         )
     }
 
-    function RepoItemDetails({ canMoveRepoItem }) {
+    function RepoItemDetails({ canMoveRepoItem, canEditOwner }) {
         const dateFormatOptions = {
             year: 'numeric',
             month: '2-digit',
@@ -269,27 +275,13 @@ function DefaultPublicationView(props) {
 
         const relatedInstitute = props.repoItem?.relatedTo;
         const relatedInstituteTitle = relatedInstitute?.title ?? 'N/A';
+        const owner = props.repoItem?.owner;
 
         return <div className={`repo-item-details ${(props.repoItem.status === "Declined") ? "rejected" : ""}`}>
-
-            <div className={"section"}>
-                <div className={"section-title"}>{t("publication.created")}</div>
-                <div
-                    className={"date"}>{`${createdFormatted.day}-${createdFormatted.month}-${createdFormatted.year} ${createdFormatted.hour}:${createdFormatted.minute}`}</div>
-                <CreatedLastEditedPersonLink person={props.repoItem.creator}/>
-            </div>
-
-            <div className={"section"}>
-                <div className={"section-title"}>{t("publication.lastEdited")}</div>
-                <div
-                    className={"date"}>{`${lastEditedFormatted.day}-${lastEditedFormatted.month}-${lastEditedFormatted.year} ${lastEditedFormatted.hour}:${lastEditedFormatted.minute}`}</div>
-                <CreatedLastEditedPersonLink person={props.repoItem.lastEditor}/>
-            </div>
-
             {relatedInstitute &&
                 <div className={"section"}>
                     <div className={"section-title"}>{t("publication.organisation")}</div>
-                    <div className={"flex-row"}>
+                    <div className={"flex-row"} style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
                         <div className={"date"}>{relatedInstituteTitle}</div>
                         {canMoveRepoItem && relatedInstitute?.id &&
                             <IconPencil
@@ -305,6 +297,43 @@ function DefaultPublicationView(props) {
                     </div>
                 </div>
             }
+
+            {owner &&
+                <div className={"section"}>
+                    <div className={"section-title"}>{t("publication.owner")}</div>
+                    <div className={"flex-row"} style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
+                        <div className={"date"}>
+                            <CreatedLastEditedPersonLink person={owner}/>
+                        </div>
+
+                        {canEditOwner && relatedInstitute?.id &&
+                            <IconPencil
+                                className={"pencil-icon"}
+                                onClick={(e) => {
+                                    e.stopPropagation()
+                                    UpdateOwnerPopup.show(props.repoItem.id, owner.id, (selectedUserId) => {
+                                        updateRepoItemOwner(props.repoItem, selectedUserId)
+                                    })
+                                }}
+                            />
+                        }
+                    </div>
+                </div>
+            }
+
+            <div className={"section"}>
+                <div className={"section-title"}>{t("publication.created")}</div>
+                <div
+                    className={"date"}>{`${createdFormatted.day}-${createdFormatted.month}-${createdFormatted.year} ${createdFormatted.hour}:${createdFormatted.minute}`}</div>
+                <CreatedLastEditedPersonLink person={props.repoItem.creator}/>
+            </div>
+
+            <div className={"section"}>
+                <div className={"section-title"}>{t("publication.lastEdited")}</div>
+                <div
+                    className={"date"}>{`${lastEditedFormatted.day}-${lastEditedFormatted.month}-${lastEditedFormatted.year} ${lastEditedFormatted.hour}:${lastEditedFormatted.minute}`}</div>
+                <CreatedLastEditedPersonLink person={props.repoItem.lastEditor}/>
+            </div>
 
             <div className={"section"}>
                 {(props.repoItem.status === "Declined" || props.repoItem.deletionHasBeenDeclined) ?
@@ -450,6 +479,18 @@ function DefaultPublicationView(props) {
         />
     );
 
+    const approveDeletionButton = canHandleRecoverTask ? (
+        <SURFButton
+            backgroundColor={majorelle}
+            highlightColor={majorelleLight}
+            text={t("dashboard.tasks.dropdown_titles.approve_deletion")}
+            textSize={"14px"}
+            textColor={white}
+            padding={"0 30px"}
+            onClick={() => approveDeletion()}
+        />
+    ) : null;
+
     return (
         <>
             <ReactRouterPrompt when={isDirty}>
@@ -472,6 +513,7 @@ function DefaultPublicationView(props) {
                           saveAndPublishButton={saveAndPublishButton}
                           saveEditButton={saveEditButton}
                           reviseButton={reviseButton}
+                          approveDeletionButton={approveDeletionButton}
                           deletePublication={() => deletePublication()}
                           archivePublication={() => archivePublication()}
                           restorePublicationFromArchive={() => restorePublicationFromArchive()}
@@ -633,12 +675,33 @@ function DefaultPublicationView(props) {
         })
     }
 
-    function restoreRepoItem() {
-        const sourceFromUrl = queryParams.get('source');
-        const isFromTask = sourceFromUrl === 'tasks' || props.repoItem?.tasks?.length > 0;
-        const task = props.repoItem.recoverTasks[0];
+    function approveDeletion() {
+        if (!canHandleRecoverTask) {
+            return;
+        }
+        VerificationPopup.show(
+            t("dashboard.tasks.approve_deletion_popup.title"),
+            t("dashboard.tasks.approve_deletion_popup.subtitle"),
+            () => {
+                patchTask(openRecoverTask.id, TASK_ACTION.APPROVE, null, () => {
+                    Toaster.showToaster({message: t("dashboard.tasks.toasts.deletion_approved")})
+                    navigate('/dashboard')
+                });
+            }
+        );
+    }
 
-        if (isFromTask && task) {
+    function restoreRepoItem() {
+        // When there is an open delete request, restoring the publication means declining that request,
+        // regardless of how the user got to this page. Otherwise the task would stay open on the dashboard.
+        const task = openRecoverTask;
+
+        if (task && recoverTaskClaimedByOther) {
+            Toaster.showToaster({type: "info", message: t("dashboard.tasks.claimed_by_other", {name: task.claimedBy.name})})
+            return;
+        }
+
+        if (task) {
             // If we're restoring from a task, use patchTask
             const confirmAction = (reason) => {
                 patchTask(task.id, TASK_ACTION.DECLINE, reason);
@@ -959,7 +1022,7 @@ function DefaultPublicationView(props) {
         Api.patch(url, onValidate, onSuccess, onLocalFailure, onServerFailure, config, patchData)
     }
 
-    function patchTask(taskId, action, reasonOfDecline = null) {
+    function patchTask(taskId, action, reasonOfDecline = null, onSuccessCallback = null) {
 
         GlobalPageMethods.setFullScreenLoading(true)
 
@@ -968,6 +1031,10 @@ function DefaultPublicationView(props) {
 
         function onSuccess(response) {
             GlobalPageMethods.setFullScreenLoading(false)
+            if (onSuccessCallback) {
+                onSuccessCallback(response)
+                return
+            }
             navigate(0)
         }
 
@@ -1058,6 +1125,51 @@ function DefaultPublicationView(props) {
         };
 
         const url = "repoItems/" + currentRepoItem.id + "/relationships/relatedTo"
+        Api.patch(url, onValidate, onSuccess, onLocalFailure, onServerFailure, config, patchData)
+    }
+
+    function updateRepoItemOwner(currentRepoItem, selectedUserId){
+        GlobalPageMethods.setFullScreenLoading(true)
+
+        function onValidate(response) {
+        }
+
+        function onSuccess(response) {
+            GlobalPageMethods.setFullScreenLoading(false)
+            Toaster.showToaster({type: "success", message: i18n.t("toast.repo_item.owner_changed")})
+            navigate(0)
+        }
+
+        const errorCallback = (error) => {
+            GlobalPageMethods.setFullScreenLoading(false)
+            Toaster.showServerError(error)
+        };
+
+        function onServerFailure(error) {
+            errorCallback(error);
+            if (error.response.status === 401) {
+                navigate('/login?redirect=' + window.location.pathname);
+            }
+        }
+
+        function onLocalFailure(error) {
+            errorCallback(error);
+        }
+
+        const config = {
+            headers: {
+                "Content-Type": "application/vnd.api+json",
+            }
+        }
+
+        const patchData = {
+            "data": {
+                "type": "persons",
+                "id": selectedUserId
+            }
+        };
+
+        const url = "repoItems/" + currentRepoItem.id + "/relationships/author"
         Api.patch(url, onValidate, onSuccess, onLocalFailure, onServerFailure, config, patchData)
     }
 }

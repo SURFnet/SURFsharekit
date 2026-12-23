@@ -24,7 +24,7 @@ function DefaultPublicationViewHeader({showOnlyRequiredFields, setShowOnlyRequir
     const [isSideMenuCollapsed, setIsSideMenuCollapsed] = useGlobalState('isSideMenuCollapsed', false);
     const [user] = useAppStorageState(StorageKey.USER);
 
-    const isOwner = props.repoItem?.creator?.id === user?.id;
+    const isOwner = props.repoItem?.owner?.id === user?.id;
     const permissionCanEdit =  props.repoItem ? props.repoItem.permissions.canEdit && !props.repoItem.isRemoved : null
     const permissionCanPublish = props.repoItem ? props.repoItem.permissions.canPublish && !props.repoItem.isRemoved : null
     const permissionCanDelete = props.repoItem ? props.repoItem.permissions.canDelete : null
@@ -84,6 +84,10 @@ function DefaultPublicationViewHeader({showOnlyRequiredFields, setShowOnlyRequir
     function getButtons() {
         let buttons = [];
 
+        if (isRemoved && props.approveDeletionButton) {
+            buttons.push(props.approveDeletionButton)
+        }
+
         if ((permissionCanEdit || (permissionCanDelete && isRemoved)) && props.repoItem.status !== "Archived") {
             buttons.push(props.saveEditButton)
         }
@@ -113,6 +117,7 @@ function DefaultPublicationViewHeader({showOnlyRequiredFields, setShowOnlyRequir
             return <IconButtonText
                 faIcon={faArchive}
                 onClick={props.archivePublication}
+                tooltipText={t("add_publication.button_archive")}
             />
         }
     }
@@ -126,6 +131,7 @@ function DefaultPublicationViewHeader({showOnlyRequiredFields, setShowOnlyRequir
                 <IconButtonText
                     faIcon={faTrash}
                     onClick={props.deletePublication}
+                    tooltipText={t("add_publication.button_remove")}
                 />
             )
         }

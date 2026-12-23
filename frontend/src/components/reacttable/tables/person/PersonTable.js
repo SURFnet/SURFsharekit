@@ -60,7 +60,7 @@ function PersonTable(props) {
 
         const config = {
             params: {
-                'fields[personSummaries]': 'firstName,surname,position,rootInstitutesSummary,permissions,persistentIdentifier,isni,orcid,hasLoggedIn',
+                'fields[personSummaries]': 'firstName,surname,position,rootInstitutesSummary,externInstitutes,permissions,persistentIdentifier,isni,orcid,hasLoggedIn',
                 'filter[isRemoved]': false,
                 'filter[scope]': searchOutsideOfScope ? "off" : "on",
                 'filter[search]': query,

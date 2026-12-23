@@ -1,12 +1,12 @@
 import React, {useEffect, useState} from "react";
 import './dashboard.scss';
 import {StorageKey, useAppStorageState} from "../util/AppStorage";
-import {useNavigate, useLocation, Navigate, useParams} from "react-router-dom";
+import {Navigate, useLocation, useParams} from "react-router-dom";
 import {useTranslation} from 'react-i18next';
 import Page, {GlobalPageMethods} from "../components/page/Page";
 import {createAndNavigateToRepoItem, goToEditPublication} from "../publications/Publications";
 import ApiRequests from "../util/api/ApiRequests";
-import {faChevronDown, faChevronUp, faFileInvoice, faUser} from "@fortawesome/free-solid-svg-icons";
+import {faFileInvoice, faUser} from "@fortawesome/free-solid-svg-icons";
 import IconButton from "../components/buttons/iconbutton/IconButton";
 import Api from "../util/api/Api";
 import Toaster from "../util/toaster/Toaster";
@@ -22,12 +22,13 @@ import {copyRepoItem, deleteRepoItem} from "./components/DashboardPublicationTab
 import DashboardUserPublicationTable from "./components/DashboardUserPublicationTable";
 import {majorelle, SURFShapeLeft, white} from "../Mixins";
 import ReactTaskTable from "./components/tasktable/ReactTaskTable";
-import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
 import {useGlobalState} from "../util/GlobalState";
 import {PublicationTableSort} from "../components/reacttable/tables/publication/ReactPublicationTable";
 import DashboardFilters from "./components/filters/DashboardFilters";
 import {useNavigation} from "../providers/NavigationProvider";
 import DashboardSearch from "./components/search/DashboardSearch";
+import HorizontalTabList from "../components/horizontaltablist/HorizontalTabList";
+import {TASK_TABLE_TYPE} from "../util/TaskHelper";
 
 function Dashboard(props) {
     const {t} = useTranslation();
@@ -36,17 +37,21 @@ function Dashboard(props) {
     const [userPermissions] = useAppStorageState(StorageKey.USER_PERMISSIONS);
     const [userPublications, setUserPublications] = useState([]);
     const [viewCompletedTasks, setViewCompletedTasks] = useState(false);
-    const [tasksCount, setTasksCount] = useState(0);
-    const [filteredTaskCount, setFilteredTaskCount] = useState(null)
+    const [openTasksCount, setOpenTasksCount] = useState(0);
+    const [filteredOpenTaskCount, setFilteredOpenTaskCount] = useState(null)
+    const [myTasksCount, setMyTasksCount] = useState(0);
+    const [filteredMyTaskCount, setFilteredMyTaskCount] = useState(null)
     const [taskFilters, setTaskFilters] = useState({})
     const [taskFilterStates, setTaskFilterStates] = useState({})
     const [taskSearch, setTaskSearch] = useState(null)
     const [completedTasksCount, setCompletedTasksCount] = useState(0);
     const [isSideMenuCollapsed, setIsSideMenuCollapsed] = useGlobalState('isSideMenuCollapsed', false);
+    const [selectedIndex, setSelectedIndex] = useState(0);
     const params = useParams();
     const navigate = useNavigation();
     const location = useLocation();
     const userIsSiteAdminOrSupporter = userRoles ? userRoles.find(role => role === 'Supporter' || role === 'Siteadmin') : false;
+    const userIsOnlyExtern = UserPermissions.isOnlyExtern(userRoles);
 
     useDocumentTitle('Dashboard')
 
@@ -293,7 +298,7 @@ function Dashboard(props) {
                 isSideMenuCollapsed={isSideMenuCollapsed}
                 className={"row with-margin"}
                 firstName={user.name}
-                content={ userIsSiteAdminOrSupporter ? getSiteAdminContent() : getStudentHeaderContent()}
+                content={ userIsSiteAdminOrSupporter ? getSiteAdminContent() : (userIsOnlyExtern ? null : getStudentHeaderContent())}
             />
 
             <DashboardContainer className={"row with-margin"}>
@@ -305,58 +310,80 @@ function Dashboard(props) {
                                     <Icon src={IconTasks}/>
                                 </TaskHeaderIcon>
                                 <h2> {t("dashboard.tasks.table.title")}</h2>
-                                {tasksCount !== 0 && <div className={"search-count"}>
-                                    { filteredTaskCount !== null && <span>{ filteredTaskCount }/</span> }
-                                    {tasksCount}
-                                </div>}
                             </div>
-                            { tasksCount > 0 &&
+                            { openTasksCount > 0 &&
                                 <div className={'filter-row'}>
                                     <DashboardSearch onSearchChange={(val) => setTaskSearch(val?.length > 0 ? val : null)} />
                                      <DashboardFilters filters={taskFilters} onFilterChange={(filters) => setTaskFilterStates(filters)}/>
                                 </div>
                             }
                         </div>
-                        <ReactTaskTable
-                            search={taskSearch}
-                            filters={taskFilterStates}
-                            onTableFiltered={(metaObject) => {
-                                if (metaObject && metaObject.count) {
-                                    if (filtersSet()) {
-                                        setFilteredTaskCount(metaObject.count)
-                                    } else {
-                                        setTasksCount(metaObject.count)
-                                        setFilteredTaskCount(null)
-                                    }
-                                } else {
-                                    setTasksCount(0)
-                                    setFilteredTaskCount(null)
+                        <div>
+                            <HorizontalTabList
+                                defaultActiveKey={0}
+                                tabsTitles={[
+                                    t("dashboard.tasks.tab_open_tasks.title"),
+                                    t('dashboard.tasks.tab_my_tasks.title'),
+                                    t('dashboard.tasks.tab_completed_tasks.title')
+                                ]}
+                                tabsCounts={
+                                    [openTasksCount, myTasksCount, null]
                                 }
-                            }}
-                            enablePagination={true}
-                            onFiltersLoad={(filters) => setTaskFilters(filters)}
-                        />
-
-                        <CompletedTasksTitle onClick={() => setViewCompletedTasks(!viewCompletedTasks)}>
-                            <FontAwesomeIcon icon={ viewCompletedTasks ? faChevronUp : faChevronDown}  style={{cursor: "pointer"}}/>
-                            <p>{viewCompletedTasks ? t("dashboard.hide_tasks_title") : t("dashboard.show_tasks_title")} ({completedTasksCount})</p>
-                        </CompletedTasksTitle>
-                        <CompletedTaskContainer viewCompletedTasks={viewCompletedTasks}>
-                            <ReactTaskTable
-                                isDone={true}
-                                onTableFiltered={(metaObject) => {
-                                    if (metaObject && metaObject.count) {
-                                        setCompletedTasksCount(metaObject.count)
-                                    } else {
-                                        setCompletedTasksCount(0)
-                                    }
-                                }}
-                                enablePagination={true}
+                                selectedIndex={selectedIndex}
+                                onTabClick={setSelectedIndex}
                             />
-                        </CompletedTaskContainer>
+                            <div className={"horizontal-tab-content"}>
+                                <div style={{display: selectedIndex === 0 ? "block" : "none"}}>
+                                    <ReactTaskTable
+                                        taskType={TASK_TABLE_TYPE.INCOMPLETE}
+                                        search={taskSearch}
+                                        filters={taskFilterStates}
+                                        onTableFiltered={(metaObject) => {
+                                            const count = metaObject?.count ?? 0;
+
+                                            if (filtersSet()) {
+                                                setFilteredOpenTaskCount(count)
+                                            } else {
+                                                setOpenTasksCount(count)
+                                                setFilteredOpenTaskCount(null)
+                                            }
+                                        }}
+                                        enablePagination={true}
+                                        onFiltersLoad={(filters) => setTaskFilters(filters)}
+                                    />
+                                </div>
+
+                                <div style={{display: selectedIndex === 1 ? "block" : "none"}}>
+                                    <ReactTaskTable
+                                        taskType={TASK_TABLE_TYPE.MINE}
+                                        search={taskSearch}
+                                        onTableFiltered={(metaObject) => {
+                                            const count = metaObject?.count ?? 0;
+
+                                            if (filtersSet()) {
+                                                setFilteredMyTaskCount(count)
+                                            } else {
+                                                setMyTasksCount(count)
+                                                setFilteredMyTaskCount(null)
+                                            }
+                                        }}
+                                        enablePagination={true}
+                                    />
+                                </div>
+
+                                <div style={{display: selectedIndex === 2 ? "block" : "none"}}>
+                                    <ReactTaskTable
+                                        isDone={true}
+                                        taskType={TASK_TABLE_TYPE.COMPLETED}
+                                        search={taskSearch}
+                                        enablePagination={true}
+                                    />
+                                </div>
+                            </div>
+                        </div>
                     </>
 
-                    :
+                    : !userIsOnlyExtern &&
 
                     <> { userPublications && userPublications.length !== 0 &&
                             <>

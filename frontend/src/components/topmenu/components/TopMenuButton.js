@@ -5,7 +5,6 @@ import {flame, majorelleLight, openSansBold, SURFShapeRight, white} from "../../
 function TopMenuButton(props) {
 
     const {
-        count,
         icon,
         onClick
     } = props
@@ -13,7 +12,6 @@ function TopMenuButton(props) {
     return (
         <TopMenuButtonRoot onClick={() => onClick()}>
             <Icon src={icon}/>
-            {count > 0 && <Counter count={count}>{count > 99 ? 99 : count}</Counter>}
         </TopMenuButtonRoot>
     )
 }

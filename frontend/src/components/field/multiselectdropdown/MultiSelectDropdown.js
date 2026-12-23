@@ -13,6 +13,33 @@ function MultiSelectDropdown(props) {
     const {t} = useTranslation();
     const [selectedOptionValues, setSelectedOptionValues] = useState(getInitialValues)
 
+    function isNoneOption(option) {
+        return option?.labelNL === 'Geen'
+            || option?.labelEN === 'None'
+            || option?.label === 'Geen'
+            || option?.label === 'None';
+    }
+
+    function normalizeSelection(selection) {
+        if (!selection || selection.length === 0) {
+            return null;
+        }
+
+        const selectedNoneOption = selection.find(isNoneOption);
+
+        if (!selectedNoneOption) {
+            return selection;
+        }
+
+        const noneOptionWasAlreadySelected = selectedOptionValues?.some(isNoneOption);
+
+        if (noneOptionWasAlreadySelected && selection.length > 1) {
+            return selection.filter(option => !isNoneOption(option));
+        }
+
+        return [selectedNoneOption];
+    }
+
     function getInitialValues() {
         if (!props.defaultValue) {
             return [];
@@ -226,8 +253,10 @@ function MultiSelectDropdown(props) {
                 onPaste={handlePaste}
                 onChange={
                     (selection) => {
-                        if (selection && selection.length > 0) {
-                            setSelectedOptionValues(selection);
+                        const normalizedSelection = normalizeSelection(selection);
+
+                        if (normalizedSelection && normalizedSelection.length > 0) {
+                            setSelectedOptionValues(normalizedSelection);
                         } else {
                             setSelectedOptionValues(null);
                         }

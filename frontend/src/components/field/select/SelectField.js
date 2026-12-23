@@ -56,20 +56,20 @@ export function SelectField(props) {
                 switch (selectedOption.value.toLowerCase()) {
                     case 'closedaccess':
                         setMessage({
-                            'nl': 'Bestanden die als \'niet toegankelijk\' staan aangemerkt, worden niet gepubliceerd.',
-                            'en': 'Files marked as \'no access\' are not published.'
+                            'nl': 'Bestanden die als \'niet toegankelijk\' staan aangemerkt, worden niet gepubliceerd. Let op: links worden alsnog publiek zichtbaar via het gekozen kanaal.',
+                            'en': 'Files marked as \'no access\' are not published. Please note that links are still publicly visible through the chosen channel'
                         })
                         break;
                     case 'restrictedaccess':
                         setMessage({
-                            'nl': 'Bestanden die als \'beperkt toegankelijk\' staan aangemerkt, zijn alleen zichtbaar binnen SURFsharekit.',
-                            'en': 'Files marked as \'limited access\' are only visible within SURFsharekit.'
+                            'nl': 'Bestanden die als \'beperkt toegankelijk\' staan aangemerkt, zijn alleen zichtbaar binnen SURFsharekit. Let op: links worden alsnog publiek zichtbaar via het gekozen kanaal.',
+                            'en': 'Files marked as \'limited access\' are only visible within SURFsharekit. Please note that links are still publicly visible through the chosen channel'
                         })
                         break;
                     case 'openaccess':
                         setMessage({
-                            'nl': 'Bestanden die als \'publiek toegankelijk\' staan aangemerkt, worden publiek zichtbaar via het gekozen kanaal',
-                            'en': 'Files marked as \'publicly available\' become publicly visible through the chosen channel.'
+                            'nl': 'Bestanden of links die als \'publiek toegankelijk\' staan aangemerkt, worden publiek zichtbaar via het gekozen kanaal.',
+                            'en': 'Files or links marked as \'publicly available\' are publicly visible through the chosen channel'
                         })
                         break;
                     default:

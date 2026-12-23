@@ -24,7 +24,7 @@ import {useTranslation} from "react-i18next";
 import styled from "styled-components";
 import {useGlobalState} from "../../util/GlobalState";
 import {CollapsePersonMergeFooterEvent} from "../../util/events/Events";
-import Logout, {logout} from "../../util/authUtils";
+import Logout from "../../util/authUtils";
 import {useNavigation} from "../../providers/NavigationProvider";
 
 export class GlobalPageMethods {

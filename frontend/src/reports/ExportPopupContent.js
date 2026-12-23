@@ -4,7 +4,7 @@ import React, {useRef, useState} from "react";
 import "./exportpopupcontent.scss"
 import '../components/field/formfield.scss'
 import {useTranslation} from "react-i18next";
-import {FormField} from "../components/field/FormField";
+import {FormField, Label, Required} from "../components/field/FormField";
 import ButtonText from "../components/buttons/buttontext/ButtonText";
 import {useForm} from "react-hook-form";
 import {OrganisationLevelOptionsEnum} from "../organisation/OrganisationLevelOptionsEnum";
@@ -15,6 +15,7 @@ import Toaster from "../util/toaster/Toaster";
 import {HelperFunctions} from "../util/HelperFunctions";
 import {RadioGroup} from "../components/field/radiogroup/RadioGroup";
 import {ExportTypeOptionsEnum} from "./ExportTypeOptionsEnum";
+import FlexibleDateRangePicker from "../components/flexibledatepicker/FlexibleDateRangePicker";
 
 export function ExportPopupContent(props) {
     let radioButtonTypes = ["export", "statistics", "downloads"];
@@ -22,8 +23,13 @@ export function ExportPopupContent(props) {
 
     const [selectedExportType, setSelectedExportType] = useState(defaultExportType);
     const {t} = useTranslation()
-    const {register, handleSubmit, formState: {errors}, setValue} = useForm();
+    const {register, handleSubmit, formState: {errors}, setValue, watch} = useForm();
     const formSubmitButton = useRef();
+
+    // Watch de dateFrom en dateUntil voor de RangePicker component
+    const dateFromValue = watch("dateFrom");
+    const dateUntilValue = watch("dateUntil");
+
     const repoItemTypeOptionsObjects = RepoItemTypeOptionsEnum().map((option) => {
             return {
                 value: option.key,
@@ -56,59 +62,63 @@ export function ExportPopupContent(props) {
         <div key={"export-title"} className={"export-layer-title"}>
             <h3>{t('report.export')}</h3>
             <form id={"form-export"} onSubmit={handleSubmit(async (data) => await downloadExport(data, props.onCancel))}>
-                <div className={"flex-column"}>
-                            <div className={"flex-column form-field-container"}>
-                                <FormField key={"repoType"}
-                                           type={"dropdown"}
-                                           label={t("export.publication_type")}
-                                           isSmallField={true}
-                                           classAddition={'export'}
-                                           error={errors && errors["repoType"]}
-                                           name={"repoType"}
-                                           options={repoItemTypeOptionsObjects}
-                                           register={register}
-                                           setValue={setValue}/>
-                                <FormField key={"institute"}
-                                           type={"institute"}
-                                           onlyScopedInstitutes={true}
-                                           isRequired={true}
-                                           isSmallField={true}
-                                           classAddition={'export'}
-                                           getOptions={HelperFunctions.debounce(institutesCall)}
-                                           options={organisationLevelOptionObjects}
-                                           label={t("export.institute_level")}
-                                           error={errors && errors["institute"]}
-                                           name={"institute"}
-                                           register={register}
-                                           setValue={setValue}/>
+                <div className={"form-field-container"}>
+                    <FormField key={"repoType"}
+                               type={"dropdown"}
+                               label={t("export.publication_type")}
+                               isSmallField={true}
+                               classAddition={'export'}
+                               error={errors && errors["repoType"]}
+                               name={"repoType"}
+                               options={repoItemTypeOptionsObjects}
+                               register={register}
+                               setValue={setValue}/>
+                    <FormField key={"institute"}
+                               type={"institute"}
+                               onlyScopedInstitutes={true}
+                               isRequired={true}
+                               isSmallField={true}
+                               classAddition={'export'}
+                               getOptions={HelperFunctions.debounce(institutesCall)}
+                               options={organisationLevelOptionObjects}
+                               label={t("export.institute_level")}
+                               error={errors && errors["institute"]}
+                               name={"institute"}
+                               register={register}
+                               setValue={setValue}/>
+                </div>
+                <div className={"form-field-container"}>
+                    <div className={"form-field date-range-field"}>
+                        <div className={"form-row"}>
+                            <div className={"required-indicator hidden"}>
+                                <Required/>
+                            </div>
+                            <div className={"form-column"}>
+                                <Label text={t("datepicker.date_range").toUpperCase()}/>
+                                <FlexibleDateRangePicker
+                                    dateFrom={dateFromValue}
+                                    dateUntil={dateUntilValue}
+                                    onChange={({dateFrom, dateUntil}) => {
+                                        setValue('dateFrom', dateFrom, {shouldValidate: true, shouldDirty: true});
+                                        setValue('dateUntil', dateUntil, {shouldValidate: true, shouldDirty: true});
+                                    }}
+                                />
+                                {(errors.dateFrom || errors.dateUntil) &&
+                                    <div className="field-error">
+                                        {t('error_message.field_required')}
+                                    </div>
+                                }
                             </div>
                         </div>
-                        <div className={"form-row flex-row"}>
-                            <div className={"flex-column form-field-container"}>
-                                <FormField key={"dateFrom"}
-                                           isRequired={true}
-                                           type={"datepicker"}
-                                           label={t("export.date_start")}
-                                           classAddition={'export'}
-                                           error={errors && errors["dateFrom"]}
-                                           name={"dateFrom"}
-                                           register={register}
-                                           setValue={setValue}
-                                />
-                                <FormField key={"dateUntil"}
-                                           isRequired={true}
-                                           type={"datepicker"}
-                                           label={t("export.date_until")}
-                                           classAddition={'export'}
-                                           error={errors && errors["dateUntil"]}
-                                           name={"dateUntil"}
-                                           register={register}
-                                           setValue={setValue}
-                                />
+                    </div>
+                </div>
+                <div className={"form-field-container"}>
+                    <div className={"form-field radio-group-field"}>
+                        <div className={"form-row"}>
+                            <div className={"required-indicator hidden"}>
+                                <Required/>
                             </div>
-                        </div>
-                        <div className={"form-row flex-row"}>
-                            <div className={"flex-column form-field-container radio-group-container"}>
+                            <div className={"form-column radio-group-container"}>
                                 <label className={"field-label-radio-group"}>
                                     {t("report.export_type")}
                                 </label>
@@ -123,6 +133,8 @@ export function ExportPopupContent(props) {
                                     }}
                                 />
                             </div>
+                        </div>
+                    </div>
                 </div>
                 <div className={"save-button-wrapper"}>
                     <button type="submit"

@@ -1,6 +1,7 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from "react";
 import './profile.scss'
 import AppStorage, {StorageKey, useAppStorageState} from "../util/AppStorage";
+import {UserPermissions} from "../util/UserPermissions";
 import Page, {GlobalPageMethods} from "../components/page/Page";
 import {Navigate, useNavigate, useLocation, useParams} from "react-router-dom";
 import {useTranslation} from "react-i18next";
@@ -135,7 +136,7 @@ export default function Profile(props) {
         return (
             <ButtonContainer>
                 {/* ORCID Button */}
-                { isOwnProfile && (profileData && profileData.orcidRegisterDate === null) &&
+                { isOwnProfile && (profileData && !profileData.orcidRegisterDate) &&
                     <SURFButton
                         backgroundColor={majorelle}
                         highlightColor={majorelleLight}
@@ -376,9 +377,15 @@ function TabContent(props) {
     const {t} = useTranslation();
     const location = useLocation();
     const navigate = useNavigation()
+    const [userRoles] = useAppStorageState(StorageKey.USER_ROLES);
+    const userIsOnlyExtern = UserPermissions.isOnlyExtern(userRoles);
+    // Externs have no access to publications: the 'owned' and 'mentioned' tabs are shown greyed out.
+    const disabledTabIndexes = userIsOnlyExtern ? [1, 2] : [];
 
     useEffect(() => {
-        if (location.hash === "#owner"){
+        if (userIsOnlyExtern && (location.hash === "#owner" || location.hash === "#author")) {
+            props.setTabSelectedIndex(0)
+        } else if (location.hash === "#owner"){
             props.setTabSelectedIndex(1)
         } else if (location.hash === "#author"){
             props.setTabSelectedIndex(2)
@@ -414,15 +421,16 @@ function TabContent(props) {
         return <div>
             <HorizontalTabList
                 tabsTitles={[t("profile.tab_profile"), t('profile.tab_owned_publications'), t('profile.tab_mentioned_publications'), t('profile.tab_roles_rights'), t('profile.tab_notifications')]}
-                selectedIndex={props.tabSelectedIndex} onTabClick={props.setTabSelectedIndex}/>
+                selectedIndex={props.tabSelectedIndex} onTabClick={props.setTabSelectedIndex}
+                disabledIndexes={disabledTabIndexes}/>
             <Visibility visible={props.tabSelectedIndex === 0}
                         content={
                             <ProfileContent key={props.profileData.id} {...props}/>
                         }/>
-            {<Visibility visible={props.tabSelectedIndex === 1} content={
+            {!userIsOnlyExtern && <Visibility visible={props.tabSelectedIndex === 1} content={
                 <OwnedPublicationsContent key={props.profileData.id} {...props}/>}
             />}
-            {<Visibility visible={props.tabSelectedIndex === 2} content={<MentionedPublicationsContent navigate={navigate} key={props.profileData.id} {...props}/>}/>}
+            {!userIsOnlyExtern && <Visibility visible={props.tabSelectedIndex === 2} content={<MentionedPublicationsContent navigate={navigate} key={props.profileData.id} {...props}/>}/>}
             {<Visibility visible={props.tabSelectedIndex === 3}
                          content={<ProfileRolesRightsContent key={props.profileData.id} groups={props.profileData.groups}/>}/>}
             {<Visibility visible={props.tabSelectedIndex === 4}
@@ -487,7 +495,7 @@ function MentionedPublicationsContent(props) {
                                                        GlobalPageMethods.setFullScreenLoading(true)
                                                        createAndNavigateToRepoItem(navigate, props, () => {
                                                                GlobalPageMethods.setFullScreenLoading(false)
-                                                           },
+                                                            },
                                                            () => {
                                                                GlobalPageMethods.setFullScreenLoading(false)
                                                            })

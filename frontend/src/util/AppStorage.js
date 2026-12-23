@@ -16,7 +16,8 @@ export const StorageKey = {
     LANGUAGE_LOCALE: 'languageLocale',
     STATE_REDIRECT: 'stateRedirect',
     STATE_NEEDS_ACCESSTOKEN: 'stateAccessToken',
-    PERSONS_TO_MERGE: 'profilesToMerge'
+    PERSONS_TO_MERGE: 'profilesToMerge',
+    PERSON_CONFIG_ID: 'personConfigId'
 };
 
 class AppStorage {

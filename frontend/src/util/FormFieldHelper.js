@@ -36,7 +36,8 @@ class FormFieldHelper {
         "repoitemresearchobject": "repoitemresearchobject",
         "repoitemlink": "repoitemlink",
         "repoitemlearningobject": "repoitemlearningobject",
-        "richtexteditor": "richtexteditor"
+        "richtexteditor": "richtexteditor",
+        "flexdatepicker": "flexdatepicker"
     };
 
     singleAnswerFieldType = [
@@ -55,7 +56,8 @@ class FormFieldHelper {
         "organisationdropdown",
         "switch-row",
         "checkbox",
-        "richtexteditor"
+        "richtexteditor",
+        "flexdatepicker"
     ];
 
     getFieldType(fieldType) {

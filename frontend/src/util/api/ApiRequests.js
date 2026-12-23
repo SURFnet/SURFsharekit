@@ -11,16 +11,16 @@ class ApiRequests {
                 'fields[groups]': 'title,permissions,userPermissions,roleCode,codeMatrix,partOf,labelNL,labelEN'
             }
         };
-        Api.jsonApiGet('persons/' + user.id + '?include=groups,groups.partOf,groups.partOf.image', onValidate, onSuccess, onLocalFailure, onServerFailure, config);
+        Api.jsonApiGet('persons/' + user.id + '?include=groups,groups.partOf,groups.partOf.image,config', onValidate, onSuccess, onLocalFailure, onServerFailure, config);
 
         function onValidate(response) {
             if (!(response.data.groups && response.data.groups.length > 0)) {
-                throw ValidationError("Person doesn't have a group")
+                throw new ValidationError("Person doesn't have a group")
             }
             let group = response.data.groups[0];
 
             if (!(group.partOf)) {
-                throw ValidationError("Person's group not partOf an institute")
+                throw new ValidationError("Person's group not partOf an institute")
             }
         }
 

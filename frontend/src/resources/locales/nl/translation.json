@@ -2,7 +2,11 @@
   "language": {
     "current_code": "nl",
     "dutch": "Nederlands",
-    "english": "English"
+    "english": "English",
+    "success_toast": "Taal succesvol opgeslagen!"
+  },
+  "person_card": {
+    "you": "Jij"
   },
   "login":  {
     "error": {
@@ -23,6 +27,8 @@
       "sram_error": "SRAM authenticatie mislukt. Probeer het opnieuw.",
       "conext_error": "SURFconext authenticatie mislukt. Probeer het opnieuw.",
       "authorization_code_invalid": "De autorisatiecode is ongeldig of verlopen. Probeer opnieuw in te loggen.",
+      "institution_login_required": "Je hebt eerder ingelogd met je instellingsaccount. Log in met je instellingsaccount in plaats van eduID.",
+      "profile_of_other_institute": "Er bestaat al een profiel met dit e-mailadres bij een andere instelling. Log in met het account van die instelling of neem contact op met de servicedesk van SURFsharekit.",
       "generic": "Er is een onverwachte fout opgetreden tijdens het inloggen. Probeer het opnieuw."
     }
   },
@@ -75,7 +81,8 @@
     "start_step": {
       "title": "Let's share",
       "text": "Je bent er helemaal klaar voor! Met Sharekit kun je eenvoudig en snel materiaal opslaan en vrij beschikbaar maken.",
-      "start": "Starten"
+      "start": "Starten",
+      "no_institute_member": "Je bent nog niet toegevoegd aan een instelling. Een ondersteuner of siteadmin van je instelling kan je toevoegen."
     },
     "suggestion_step": {
       "title": "ben jij dit ook?",
@@ -137,7 +144,7 @@
     },
     "tasks": {
       "table": {
-        "title": "Taken",
+        "title": "Takenlijst",
         "loading": "Alle onvoltooide taken worden geladen...",
         "empty": {
           "title": "Je hebt op dit moment geen openstaande taken"
@@ -146,18 +153,35 @@
           "material": "Materiaal",
           "type": "Type",
           "organization": "Organisatie",
+          "claimedBy": "Toegewezen aan",
+          "claimedBy_me": "Toegewezen aan mij",
           "includesFile": "Met bestand",
           "includesUrl": "Met url",
-          "remove_filters": "Verwijder alle filters"
+          "remove_filters": "Verwijder alle filters",
+          "no_claimed_task_options": "geen geclaimde taken om op te filteren"
         }
+      },
+      "tab_open_tasks": {
+        "title": "Open taken",
+        "empty": "Je hebt geen openstaande taken"
+      },
+      "tab_my_tasks": {
+        "title": "Mijn taken",
+        "empty": "Je hebt geen openstaande taken"
+      },
+      "tab_completed_tasks": {
+        "title": "Afgeronde taken",
+        "empty": "Je hebt geen voltooide taken"
       },
       "header": {
         "title": "Titel",
-        "material": "Materiaal",
         "type": "Type",
         "organization": "Organisatie",
-        "date": "Datum",
-        "action": "Actie"
+        "created_at": "Aangemaakt op",
+        "assigned_at" : "Toegewezen op",
+        "assigned_to" : "Toegewezen aan",
+        "completed_by": "Afgerond door",
+        "status": "Status"
       },
       "type": {
         "claim": "Claim verzoek",
@@ -165,8 +189,21 @@
         "fill": "Aanvulverzoek",
         "recover": "Verwijderverzoek"
       },
+      "status": {
+        "approved": "Goedgekeurd",
+        "declined": "Afgekeurd",
+        "reason_of_decline": "Reden voor afkeuren:"
+      },
+      "update_task_user": {
+        "title": "Wijs taak toe",
+        "description": "Kies iemand binnen je organisatie om de taak aan toe te wijzen.",
+        "search_placeholder": "Zoek op naam, functie of hogeschool..."
+      },
       "empty": {
-        "title": "Je hebt geen voltooide taken"
+        "title": "Je hebt geen voltooide taken",
+        "unassigned": "Nog niet toegewezen",
+        "unknown_date": "Datum onbekend",
+        "unknown_user": "Gebruiker onbekend"
       },
       "task_title": {
         "claim": "{{institute}} wil {{personName}} toevoegen aan de Ledengroep {{institute}}",
@@ -188,20 +225,35 @@
       },
       "tooltips": {
         "accept_claim": "Deze persoon wordt toegevoegd aan de organisatie van de aanvrager",
+        "decline_claim": "Deze persoon wordt niet toegevoegd aan de organisatie van de aanvrager",
         "completed_by": "Deze taak is voltooid door:"
       },
       "dropdown_titles": {
-        "add_person": "Persoon toevoegen",
-        "approve_publication": "Publicatie goedkeuren",
-        "finish_publication": "Vul publicatie aan",
-        "delete_publication": "Verwijder publicatie",
-        "recover_publication": "Herstel publicatie"
+        "actions": "Acties",
+        "approve": "Goedkeuren",
+        "decline": "Afkeuren",
+        "assign": "Taak toewijzen",
+        "handle": "Taak afhandelen",
+        "approve_deletion": "Verwijdering goedkeuren",
+        "recover_publication": "Publicatie herstellen"
       },
       "decline_modal": {
         "title": "Reden afwijzing",
         "send_button": "Verzenden"
       },
-      "not_found": "Deze taak is al afgehandeld of is niet meer relevant"
+      "not_found": "Deze taak is al afgehandeld of is niet meer relevant",
+      "claimed_by_other": "Deze taak is al opgepakt door {{name}}",
+      "approve_deletion_popup": {
+        "title": "Verwijdering goedkeuren",
+        "subtitle": "De publicatie blijft in de prullenbak staan en de taak wordt afgerond."
+      },
+      "toasts": {
+        "assigned": "De taak is toegewezen",
+        "approved": "De taak is goedgekeurd",
+        "declined": "De taak is afgekeurd",
+        "deletion_approved": "De verwijdering is goedgekeurd",
+        "publication_recovered": "De publicatie is hersteld"
+      }
     },
     "message_morning": "Goedemorgen",
     "message_afternoon": "Goedemiddag",
@@ -451,7 +503,9 @@
       "empty": "Er zijn geen auteurs of betrokkenen toegevoegd",
       "select_person": "Selecteer persoon",
       "create_person": "Persoon aanmaken",
-      "external": "Extern"
+      "external": "Extern",
+      "button_unlink": "Ontkoppelen",
+      "button_edit": "Wijzigen"
     },
     "researchobject_field": {
       "add": "Onderzoek toevoegen",
@@ -486,6 +540,8 @@
     "button_review": "Beoordelen",
     "button_review_active": "Bezig met beoordelen",
     "button_save_republish": "Opnieuw publiceren",
+    "button_archive": "Archiveren",
+    "button_remove": "Verwijderen",
     "popup": {
       "title": "Nieuwe publicatie",
       "organisation_title": "Voor welk organisatieonderdeel wil je materiaal toevoegen?",
@@ -663,10 +719,11 @@
     },
     "delete_request": {
       "title": "Verwijderverzoek"
+    },
+    "owner": "EIGENAAR",
+    "update_owner_popup": {
+      "title": "Eigenaar aanpassen"
     }
-  },
-  "datepicker": {
-    "placeholder": "Make a choice"
   },
   "vocabulary_field": {
     "actions": {
@@ -712,10 +769,15 @@
   },
   "multi_select_suborganisation_field": {
     "placeholder": "Zoek of selecteer...",
+    "no_permission_placeholder": "Alleen een optie als je de juiste rechten hebt",
     "inactive": "inactief"
   },
   "datepicker": {
-    "placeholder": "Maak een keuze"
+    "placeholder": "Maak een keuze",
+    "date_range": "Publicatieperiode",
+    "precision_year": "Jaar",
+    "precision_month": "Maand",
+    "precision_full": "Datum"
   },
   "error_message": {
     "load_options_failed": "Laden mislukt. Klik hier om de opties opnieuw te laden.",
@@ -777,7 +839,9 @@
   },
   "attachment_field": {
     "empty": "Er zijn geen bestanden geüpload",
-    "important": "Belangrijk"
+    "important": "Belangrijk",
+    "button_unlink": "Ontkoppelen",
+    "button_edit": "Wijzigen"
   },
   "learningobject_field": {
     "add": "Leermateriaal toevoegen",
@@ -786,7 +850,8 @@
   "link_field": {
     "add": "Link toevoegen",
     "empty": "Er zijn geen links toegevoegd",
-    "important": "Belangrijk"
+    "important": "Belangrijk",
+    "button_unlink": "Ontkoppelen"
   },
   "repoitem_field": {
     "empty": "Er zijn geen objecten gekoppeld"
@@ -841,6 +906,7 @@
     "add": "Gebruiker toevoegen",
     "active": "actief",
     "inactive": "inactief",
+    "extern": "extern",
     "titulatuur": "Titulatuur",
     "firstName": "Voornaam",
     "surnamePrefix": "Tussenvoegsel",
@@ -893,6 +959,8 @@
       "tooltip": "Met een claimverzoek kun je personen claimen voor je eigen organisatie. De sitemanager van de organisatie waar de persoon aan verbonden is moet hiervoor akkoord geven."
     },
     "claim_popup_tooltip": "Met een claimverzoek kun je personen claimen voor je eigen organisatie. De sitemanager van de organisatie waar de persoon aan verbonden is moet hiervoor akkoord geven.",
+    "button_claim": "Claim",
+    "button_edit": "Wijzigen",
     "tab_owned_publications": "Invoer",
     "tab_mentioned_publications": "Auteur van",
     "tab_roles_rights": "Groepen",
@@ -900,6 +968,8 @@
     "notification_type": "Type notificaties",
     "organisation": "Organisatie",
     "root_organisation": "Hoofd organisatie",
+    "sub_organisation": "Organisatieonderdeel",
+    "optional": "Optioneel",
     "profile_first_name": "VOORNAAM",
     "profile_surname_prefix": "TUSSENVOEGSEL",
     "profile_surname": "ACHTERNAAM",
@@ -915,10 +985,12 @@
     "profile_isni": "ISNI",
     "profile_hogeschool_id": "INSTELLINGS-ID",
     "profile_root_institutes": "ORGANISATIES",
+    "profile_sub_institutes": "ORGANISATIEONDERDELEN",
     "profile_function": "FUNCTIE",
     "profile_function_options": {
       "role_lecturer": "Lector",
       "teacher": "Docent",
+      "teacher_researcher": "Docent-onderzoeker",
       "researcher": "Onderzoeker",
       "student": "Student",
       "staff_employee": "(Staf)medewerker",
@@ -947,8 +1019,12 @@
     },
     "register_orcid": "Registreer of koppel ORCID ID"
   },
+  "sram": {
+    "tooltipMarkdownText": "Met SURF Research Access Management (SRAM) beheer je eenvoudig de toegang tot jouw samenwerkingen en communities.\n* Log in op het platform en ga naar jouw samenwerking.\n* Open het tabblad **Collaborations** of **Members** om personen uit te nodigen of te verwijderen.\n* Wijs via de ledenlijst specifieke rechten toe die bepalen wat een gebruiker binnen de samenwerking mag.\n\nVoor uitgebreide stappenplannen, handleidingen en technische documentatie kun je de [**SURF User Knowledge Base**](https://servicedesk.surf.nl/wiki/spaces/WIKI/pages/102836715/SRAM) raadplegen."
+  },
   "group": {
     "group": "Groep",
+    "manage_in_sram": "Beheer groepen",
     "organisation": "Organisatie",
     "organisation_level": "Type",
     "organisation_type": "Organisatietype",
@@ -1087,9 +1163,11 @@
     "server_error": "Er is een onverwachte fout opgetreden. Vernieuw de pagina of probeer het later opnieuw. Blijft dit probleem bestaan? Neem dan contact op met de servicedesk en vermeld daarbij de foutcode: ",
     "server_error_generic": "Er is iets misgegaan aan onze kant. Neem contact op met de administrator.",
     "repo_item": {
-      "delete_request_success": "Het verwijderverzoek is ingediend bij de sitemanager."
+      "delete_request_success": "Het verwijderverzoek is ingediend bij de sitemanager.",
+      "owner_changed": "De eigenaar van de publicatie is gewijzigd."
     },
-    "organisation_already_selected": "De publicatie is al gekoppeld aan deze organisatie."
+    "organisation_already_selected": "De publicatie is al gekoppeld aan deze organisatie.",
+    "user_already_owner": "Deze persoon is al de eigenaar van de publicatie."
   },
   "email_field": {
     "known": "Bekend",

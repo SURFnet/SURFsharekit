@@ -466,6 +466,16 @@
             }
         }
 
+        .fa-caret-up, .fa-caret-down {
+            &.tooltip-arrow {
+                z-index: 5;
+                position: absolute;
+                font-size: 19px !important;
+                color: $background-color;
+                left: calc(50% - 7px);
+            }
+        }
+
         .fa-caret-left {
             left: -7px;
         }
@@ -474,12 +484,33 @@
             right: -7px;
         }
 
+        .fa-caret-up {
+            top: -12px;
+        }
+
+        .fa-caret-down {
+            bottom: -12px;
+        }
+
         &.left {
             right: calc(100% + 5px);
         }
 
         &.right {
             left: calc(100% + 5px);
+        }
+
+        &.top {
+            bottom: calc(100% + 5px);
+            left: 50%;
+            top: auto;
+            transform: translateX(-50%);
+        }
+
+        &.bottom {
+            top: calc(100% + 5px);
+            left: 50%;
+            transform: translateX(-50%);
         }
 
         span {

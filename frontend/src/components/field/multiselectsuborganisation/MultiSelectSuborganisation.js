@@ -12,6 +12,14 @@ import debounce from "debounce-promise";
 import {SwitchField} from "../switch/Switch";
 import {useNavigation} from "../../../providers/NavigationProvider";
 import {useFormFieldRegistration} from "../../../util/hooks/useFormFieldRegistration";
+import {CoeLabel} from "../../../organisation/CoeLabel";
+import styled from "styled-components";
+
+const LabelContainer = styled.div`
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+`;
 
 function MultiSelectSuborganisation(props) {
     const {t} = useTranslation();
@@ -22,8 +30,11 @@ function MultiSelectSuborganisation(props) {
     const loadOptions = inputValue => promiseOptions(inputValue)
     const debouncedLoadOptions = debounce(loadOptions, 1000)
 
+    const isDisabled = props.readonly || props.disabled;
+
     let classAddition = '';
     classAddition += (props.readonly ? ' disabled readonly' : '');
+    classAddition += (props.disabled ? ' permission-disabled' : '');
     classAddition += (props.isValid ? ' valid' : '');
     classAddition += (props.hasError ? ' invalid' : '');
 
@@ -42,7 +53,7 @@ function MultiSelectSuborganisation(props) {
         }),
         input: (base, state) => ({
             ...base,
-            display: (props.readonly) ? 'none' : 'flex',
+            display: (isDisabled) ? 'none' : 'flex',
             margin: 'auto 0', // remove default margin
             padding: 0,
             fontSize: '12px',
@@ -56,6 +67,17 @@ function MultiSelectSuborganisation(props) {
             props.onChange(getOptionValues())
         }
     }, [selectedOptionValues])
+
+    // Clear the current selection whenever the root organisation changes, so
+    // sub-organisations picked under a previous root are never retained. This is
+    // done during render (not in an effect) so the remounting AsyncSelect - keyed
+    // on rootOrganisationId - mounts with an already-empty value instead of the
+    // stale chips. The initial mount is skipped so a passed-in defaultValue loads.
+    const [previousRootOrganisationId, setPreviousRootOrganisationId] = useState(props.rootOrganisationId);
+    if (props.rootOrganisationId !== previousRootOrganisationId) {
+        setPreviousRootOrganisationId(props.rootOrganisationId);
+        setSelectedOptionValues(null);
+    }
 
     function getInitialValues() {
         if(props.defaultValue && props.defaultValue.length > 0 && props.defaultValue.every(item => item !== null)) {
@@ -122,7 +144,10 @@ function MultiSelectSuborganisation(props) {
                         <div className={"option-title"}>{optionProps.data.optionTitle}</div>
                         <div className={"option-inactive"}>{inactiveOption}</div>
                     </div>
-                    <OrganisationStatusLabel level={optionProps.data.optionLabel} partOfConsortium={false}/>
+                    <LabelContainer>
+                        { optionProps.data.type === "CentreOfExpertise" && <CoeLabel />}
+                        <OrganisationStatusLabel level={optionProps.data.optionLabel} partOfConsortium={false}/>
+                    </LabelContainer>
                 </div>
             </components.Option>
         );
@@ -135,6 +160,7 @@ function MultiSelectSuborganisation(props) {
                     const summaryTitle = optionData?.summary?.title ?? t('organisation.unknown');
                     return {
                         value: optionData.id,
+                        type: optionData.summary.type,
                         optionTitle: summaryTitle,
                         optionLabel: optionData.level,
                         isRemoved: optionData.isRemoved,
@@ -145,7 +171,14 @@ function MultiSelectSuborganisation(props) {
             })
         });
 
-    let placeholder = (props.readonly) ? "-" : t('multi_select_suborganisation_field.placeholder')
+    let placeholder;
+    if (props.disabled) {
+        placeholder = t('multi_select_suborganisation_field.no_permission_placeholder')
+    } else if (props.readonly) {
+        placeholder = "-"
+    } else {
+        placeholder = t('multi_select_suborganisation_field.placeholder')
+    }
 
     return (
         <div className={"multi-select-suborganisation-container" + classAddition}>
@@ -162,8 +195,8 @@ function MultiSelectSuborganisation(props) {
 
             {/* https://stackoverflow.com/questions/54107238/clear-cached-options-on-async-select*/}
             <AsyncSelect
-                key={props.name + t('language.current_code') + showInactive}
-                isDisabled={props.readonly}
+                key={props.name + t('language.current_code') + showInactive + (props.rootOrganisationId ?? '')}
+                isDisabled={isDisabled}
                 className="surf-multi-select-suborganisation"
                 classNamePrefix="surf-multi-select"
                 components={{
@@ -219,6 +252,10 @@ function MultiSelectSuborganisation(props) {
                 'sort': 'title'
             }
         };
+
+        if (props.rootOrganisationId) {
+            config.params['filter[organisation]'] = props.rootOrganisationId;
+        }
 
         if (!showInactive) {
             config.params['filter[inactive]'] = '0';

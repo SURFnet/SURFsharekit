@@ -1,28 +1,28 @@
 import React, {useEffect, useRef, useState} from 'react';
 import './tasktable.scss';
-import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import Api from "../../../util/api/Api";
 import Toaster from "../../../util/toaster/Toaster";
 import styled from "styled-components";
-import {majorelle, nunitoExtraBold, SURFShapeLeft, white} from "../../../Mixins";
+import {flame, majorelle, nunitoExtraBold, oceanGreen, SURFShapeLeft, white} from "../../../Mixins";
 import {StorageKey, useAppStorageState} from "../../../util/AppStorage";
 import {
     ReactTable,
     ReactTableEmptyState,
     ReactTableLoadingIndicator,
 } from "../../../components/reacttable/reacttable/ReactTable";
-import TaskHelper from "../../../util/TaskHelper";
+import TaskHelper, {TASK_TABLE_TYPE} from "../../../util/TaskHelper";
 import {ThemedA} from "../../../Elements";
 import ActionCell from "../action-cell/ActionCell";
 import EmptyPlaceholder from "../../../resources/images/tasks-empty.png"
 import CompletedActionCell from "../action-cell/CompletedActionCell";
-import {EventDispatcher, TestEvent, UpdateTaskCountEvent} from "../../../util/events/Events";
-import app from "../../../App";
+import {UpdateTaskCountEvent} from "../../../util/events/Events";
 import {useNavigation} from "../../../providers/NavigationProvider";
+import {faCheck, faTimes} from "@fortawesome/free-solid-svg-icons";
+import {FontAwesomeIcon} from "@fortawesome/react-fontawesome";
+import {Tooltip} from "../../../components/field/FormField";
 
 function ReactTaskTable(props) {
-
     const [user] = useAppStorageState(StorageKey.USER);
     const [tasks, setTasks] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -41,97 +41,199 @@ function ReactTaskTable(props) {
         handleReloadData([], 0, true)
     }, [props.filters, props.search])
 
+    // Column helpers
+    const createTitleColumn = () => ({
+        Header: () => {
+            return [<span className={"border"}>{t("dashboard.tasks.header.title")}</span>]
+        },
+        accessor: 'nope',
+        disableSortBy: true,
+        style: {
+            width: "25%"
+        },
+        Cell: cellProps => {
+            return <TaskRowTitle>
+                <div dangerouslySetInnerHTML={{__html: TaskHelper.getTaskTitle(cellProps.row.original) }} />
+            </TaskRowTitle>
+        },
+    })
+
+    const createTypeColumn = () => ({
+        Header: () => {
+            return [<span className={"border"}>{t("dashboard.tasks.header.type")}</span>]
+        },
+        accessor: 'type',
+        disableSortBy: true,
+        Cell: cellProps => {
+            return TaskHelper.getTypeTitle(cellProps.value)
+        }
+    })
+
+    const createInstituteColumn = () => ({
+        Header: () => {
+            return [<span className={"border"}>{t("dashboard.tasks.header.organization")}</span>]
+        },
+        accessor: 'institute',
+        disableSortBy: true,
+        Cell: cellProps => cellProps.value
+    })
+
+    const createCreatedAtColumn = () => ({
+        Header: () => {
+            return [<span className={"border"}>{t("dashboard.tasks.header.created_at")}</span>]
+        },
+        accessor: 'date',
+        disableSortBy: true,
+        Cell: cellProps => {
+            return TaskHelper.getDate(cellProps.value)
+        }
+    })
+
+    const createAssignedAtColumn = () => ({
+        Header: () => {
+            return [<span className={"border"}>{t("dashboard.tasks.header.assigned_at")}</span>]
+        },
+        accessor: 'claimedAt',
+        disableSortBy: true,
+        Cell: cellProps => {
+            const claimedAt = cellProps.value;
+            const claimedBy = cellProps.row.original.claimedBy;
+            const fallback = claimedBy
+                ? t("dashboard.tasks.empty.unknown_date")
+                : t("dashboard.tasks.empty.unassigned");
+
+            return (
+                <NullableCellValue value={claimedAt} fallback={fallback}>
+                    {TaskHelper.getDate(claimedAt)}
+                </NullableCellValue>
+            );
+        }
+    })
+
+    const createAssignedToColumn = () => ({
+        Header: () => {
+            return [<span className={"border"}>{t("dashboard.tasks.header.assigned_to")}</span>]
+        },
+        accessor: 'claimedBy',
+        disableSortBy: true,
+        Cell: cellProps => {
+            return (
+                <NullableCellValue
+                    value={cellProps.value}
+                    fallback={t("dashboard.tasks.empty.unassigned")}
+                >
+                    {TaskHelper.getPersonName(cellProps.value)}
+                </NullableCellValue>
+            );
+        }
+    })
+
+    const createCompletedByColumn = () => ({
+        Header: () => {
+            return [<span className={"border"}>{t("dashboard.tasks.header.completed_by")}</span>]
+        },
+        accessor: 'completedBy',
+        disableSortBy: true,
+        Cell: cellProps => {
+            const completedBy = TaskHelper.getPersonName(cellProps.value);
+            const completedAt = TaskHelper.getDate(cellProps.row.original.completedAt) ?? "";
+
+            return (
+                <NullableCellValue
+                    value={cellProps.value}
+                    fallback={t("dashboard.tasks.empty.unknown_user")}
+                >
+                    {completedBy + "\n" + completedAt}
+                </NullableCellValue>
+            );
+        }
+    })
+
+    const createStatusColumn = () => ({
+        Header: () => {
+            return [<span className={"border"}>{t("dashboard.tasks.header.status")}</span>]
+        },
+        accessor: 'state',
+        disableSortBy: true,
+        Cell: cellProps => {
+            const state = cellProps.value;
+            const action = cellProps.row.original.action;
+            const reasonOfDecline = cellProps.row.original.reasonOfDecline;
+
+            return (
+                <StatusCellValue
+                    value={state}
+                    action={action}
+                    approvedText={t("dashboard.tasks.status.approved")}
+                    declinedText={t("dashboard.tasks.status.declined")}
+                    reasonOfDecline={reasonOfDecline}
+                >
+                    {state}
+                </StatusCellValue>
+            );
+        }
+    })
+
+    const createActionColumn = () => ({
+        Header: () => {
+            return null // No column header
+        },
+        accessor: 'action',
+        disableSortBy: true,
+        Cell: cellProps => {
+            return props.isDone ?
+                <CompletedActionCell
+                    task={cellProps.row.original}
+                    onDeleteSuccess={(taskId) => {
+                        handleSuccessfulActionOnTask(taskId)
+                    }}
+                />
+                :
+                <ActionCell
+                    task={cellProps.row.original}
+                    onActionSuccess={(taskId) => {
+                        handleSuccessfulActionOnTask(taskId)
+                    }}
+                />
+        }
+    })
+
+    const getColumns = () => {
+        const baseColumns = [
+            createTitleColumn(),
+            createTypeColumn(),
+            createInstituteColumn(),
+            createCreatedAtColumn(),
+            createAssignedAtColumn(),
+        ];
+
+        switch (props.taskType) {
+            case TASK_TABLE_TYPE.INCOMPLETE:
+                return [
+                    ...baseColumns,
+                    createAssignedToColumn(),
+                    createActionColumn()
+                ];
+            case TASK_TABLE_TYPE.MINE:
+                return [
+                    ...baseColumns,
+                    createAssignedToColumn(),
+                    createActionColumn()
+                ];
+            case TASK_TABLE_TYPE.COMPLETED:
+                return [
+                    ...baseColumns,
+                    createCompletedByColumn(),
+                    createStatusColumn()
+                ];
+            default:
+                return baseColumns;
+        }
+    }
+
     const columns = React.useMemo(
-        () => [
-            {
-                Header: () => {
-                    return [<span className={"border"}>{t("dashboard.tasks.header.title")}</span>]
-                },
-                accessor: 'nope',
-                disableSortBy: true,
-                style: {
-                    width: "35%"
-                },
-                Cell: cellProps => {
-                    return <TaskRowTitle>{
-                        <div dangerouslySetInnerHTML={{__html: TaskHelper.getTaskTitle(cellProps.row.original) }} />
-                    }</TaskRowTitle>
-                },
-            },
-            {
-                Header: () => [<span className={"border"}>{t("dashboard.tasks.header.material")}</span>],
-                accessor: 'material',
-                disableSortBy: true,
-                style: {
-                    width: "10%"
-                },
-                Cell: cellProps => cellProps.value ? TaskHelper.getRepoTypeTitle(cellProps.value) ?? "" : ""
-            },
-            {
-                Header: () => {
-                    return [<span className={"border"}>{t("dashboard.tasks.header.type")}</span>]
-                },
-                accessor: 'type',
-                disableSortBy: true,
-                style: {
-                    width: "10%"
-                },
-                Cell: cellProps => {
-                    return TaskHelper.getTypeTitle(cellProps.value)
-                }
-            },
-            {
-                Header: () => {
-                    return [<span className={"border"}>{t("dashboard.tasks.header.organization")}</span>]
-                },
-                accessor: 'institute',
-                disableSortBy: true,
-                style: {
-                    width: "10%"
-                },
-                Cell: cellProps => cellProps.value
-            },
-            {
-                Header: () => {
-                    return [<span className={"border"}>{t("dashboard.tasks.header.date")}</span>]
-                },
-                accessor: 'date',
-                disableSortBy: true,
-                style: {
-                    width: "10%"
-                },
-                Cell: cellProps => {
-                    return TaskHelper.getDate(cellProps.value)
-                }
-            },
-            {
-                Header: () => {
-                    return [<span className={"border"}>{t("dashboard.tasks.header.action")}</span>]
-                },
-                accessor: 'action',
-                disableSortBy: true,
-                style: {
-                    width: "25%"
-                },
-                Cell: cellProps => {
-                    return props.isDone ?
-                        <CompletedActionCell
-                            task={cellProps.row.original}
-                            onDeleteSuccess={(taskId) => {
-                                handleSuccessfulActionOnTask(taskId)
-                            }}
-                        />
-                        :
-                        <ActionCell
-                            task={cellProps.row.original}
-                            onActionSuccess={(taskId) => {
-                                handleSuccessfulActionOnTask(taskId)
-                            }}
-                        />
-                }
-            }
-        ],
-        [tasks, t]
+        () => getColumns(),
+        [tasks, t, props.isDone]
     )
 
     const handleReloadData = (sortBy, pageIndex, force = false) => {
@@ -185,15 +287,71 @@ function ReactTaskTable(props) {
                 </ReactTableWrapper>
             </div>
 
+    function NullableCellValue({value, fallback = "", children}) {
+        const isNull = value == null;
+
+        return (
+            <span style={isNull ? {opacity: 0.5, fontStyle: "italic"} : {}}>
+                {isNull ? fallback : children}
+            </span>
+        );
+    }
+
+    function StatusCellValue({action, approvedText, declinedText, reasonOfDecline}) {
+        const statusConfig = {
+            APPROVE: {
+                icon: faCheck,
+                color: oceanGreen,
+                text: approvedText,
+                reasonOfDecline: null
+            },
+            DECLINE: {
+                icon: faTimes,
+                color: flame,
+                text: declinedText,
+                reasonOfDecline: reasonOfDecline
+            }
+        };
+
+        const status = statusConfig[action];
+
+        return (
+            <span
+                style={{display: "inline-flex", alignItems: "center", gap: "6px"}}
+            >
+                <FontAwesomeIcon
+                    icon={status.icon}
+                    style={{width: "20px", height: "20px", color: status.color}}
+                />
+                <span>{status.text}</span>
+                {status.reasonOfDecline &&
+                    <Tooltip
+                        contentElement={
+                            <div style={{maxWidth: "200px"}}>
+                                <div style={{color: flame, fontWeight: 700, marginBottom: "6px"}}>
+                                    {t("dashboard.tasks.status.reason_of_decline")}
+                                </div>
+                                <div>
+                                    {reasonOfDecline}
+                                </div>
+                            </div>
+                        }
+                    />
+                }
+            </span>
+        );
+    }
+
     function getTasks(sortBy = [], pageIndex = 0) {
+        // Reset tasks
         if(tasks !== null) {
             setTasks([])
         }
         setIsLoading(true)
 
+        // Default config
         const config = {
             params: {
-                'filter[state][EQ]': props.isDone ? 'DONE' : 'INITIAL',
                 'sort': 'created'
             }
         };
@@ -225,7 +383,19 @@ function ReactTaskTable(props) {
         }
 
         config.cancelToken = cancelToken.current;
-        cancelToken.current = Api.jsonApiGet('tasks', onValidate, onSuccess, onLocalFailure, onServerFailure, config);
+        let apiUrl;
+        switch (props.taskType) {
+            case TASK_TABLE_TYPE.INCOMPLETE:
+                apiUrl = "/tasks?filter[state][EQ]=INITIAL";
+                break;
+            case TASK_TABLE_TYPE.MINE:
+                apiUrl = `/tasks?filter[claimedBy]=${user.id}&filter[state][EQ]=INITIAL`;
+                break;
+            case TASK_TABLE_TYPE.COMPLETED:
+                apiUrl = `/tasks?filter[completedBy]=${user.id}&filter[state][EQ]=DONE`;
+                break;
+        }
+        cancelToken.current = Api.jsonApiGet(apiUrl, onValidate, onSuccess, onLocalFailure, onServerFailure, config);
 
         function onValidate(response) {
         }
